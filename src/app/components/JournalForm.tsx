@@ -6,7 +6,7 @@
 // ChartUpload (Q78) rather than a new upload path.
 import { useState } from "react";
 import { answer, moodOf, QUESTIONS, type Entry } from "../../core/cadence/entries";
-import { blankAnswers, commitReview, GRADES, reviewPath, type ReviewAnswers, type ReviewMode } from "../../core/reviews/draft";
+import { blankAnswers, commitReview, GRADES, INVALIDATION_HINTS, SETUP_TYPES, reviewPath, type ReviewAnswers, type ReviewMode } from "../../core/reviews/draft";
 import type { ChartUpload as Upload } from "../../core/reviews/upload";
 import { GitHubClient } from "../../core/github/client";
 import { DEMO_COMMIT_NOTE } from "../demo-text";
@@ -105,6 +105,14 @@ export function JournalForm({ idea, existingReviewPaths, existingImages, onDone,
       </div>
       <PickRow pick={{ field: "grade", label: "GRADE", options: GRADES, hint: "How good was the setup, whatever the result?" }} value={a.grade} onChange={set("grade")} />
       <PickRow pick={{ field: "size", label: "SIZE MATCHED GRADE", options: ["YES", "NO"], hint: "Sized like an A on a B?" }} value={a.sizeMatched} onChange={set("sizeMatched")} />
+      <PickRow pick={{ field: "setupType", label: "SETUP TYPE", options: SETUP_TYPES, hint: "Break, curl or turn? Name it before entry; the stop follows the type." }} value={a.setupType} onChange={set("setupType")} />
+      <Field
+        label="Invalidation"
+        hint={`What price behavior proves it wrong? Not a dollar amount. ${INVALIDATION_HINTS[a.setupType] ?? "Break: back inside the range. Curl: bounce high taken out. Turn: the level breaks."}`}
+        value={a.invalidation}
+        onChange={set("invalidation")}
+        rows={2}
+      />
 
       {mode === "quick" ? (
         <>
