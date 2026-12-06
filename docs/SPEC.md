@@ -1628,6 +1628,13 @@ trades (still required, Q70):
   Moment`, `## The Error`. ERRORS and JOURNAL read it like any review; a
   later FULL review on the same idea is a separate file as before.
 - FULL keeps the 11 sections and adds Play, Grade and See-It Moment.
+- **Setup type and invalidation (Q93)**, in both QUICK and FULL: **Setup
+  type** (BREAK / CURL / TURN) and **Invalidation**, the price behavior that
+  proves the setup wrong (not a dollar amount). The hint follows the type:
+  a break is wrong back inside the range (halfway in, or VWAP), a curl when
+  the bounce high is taken out, a turn when its level breaks. Written as
+  `**Setup Type:**` in the header and a `## Invalidation` section after
+  Category, only when answered. The playbook-review skill asks the same.
 - A play's page lists its **EXAMPLES**: every review whose Play matches the
   play's name (case-insensitive), newest first, with date, ticker, grade and
   P&L, each opening the review. This is the "100 examples of one setup".
@@ -2179,6 +2186,7 @@ the commit leaves the private repo.
 | Q90 | Quick trade review | Same request: a five-field QUICK review (play, grade, size matched grade, see-it moment, error) as the default for day trades, writing the usual review file, and each play's page listing its reviewed examples (§6.7i). |
 | Q91 | Weekly film study | Same request: a weekly page laying the week's best and worst ideas side by side with charts, each day's morning context, and repeated errors, plus four questions, in `Journal/Weekly/` (§6.7i). |
 | Q92 | Monthly review | Same request: a monthly page of P&L by play, grade, style, mood and error, review coverage, and four questions, in `Journal/Monthly/` (§6.7i). |
+| Q93 | Setup type and invalidation | Owner request 2026-12-06, from SMB Capital's "cut your losses short" video (https://www.youtube.com/watch?v=5risiDoc0Xw): before any entry, name the trade type (break, curl or turn) and the price behavior that proves it wrong, since each type has its own stop. Added to every trade review, QUICK and FULL, and to the playbook-review skill (§6.7i). Named Setup Type because Trade Type already means DAY / SWING. |
   desktop and 390 px width; the owner checks the real site after the merge.
   #24's features are listed in §11, not built.
 - Milestones 8–12 (2026-10-04) are tested locally, including the full deploy

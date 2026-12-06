@@ -20,7 +20,7 @@ import { dayMark, monthMark, streak, tradingDays, weekMark, weekOfRow } from "..
 import { GitHubClient } from "../src/core/github/client";
 import { bestWorst, monthFacts, periodIdeas, weekErrors } from "../src/core/cadence/period";
 import { buildJournal, errorTable, playExamples } from "../src/core/journal/journal";
-import { blankAnswers, buildQuickReviewMarkdown } from "../src/core/reviews/draft";
+import { blankAnswers, buildQuickReviewMarkdown, buildReviewMarkdown } from "../src/core/reviews/draft";
 import type { Idea, ReviewFile } from "../src/core/types";
 import { config } from "./helpers";
 import { closed, ideasOf } from "./factory";
@@ -220,6 +220,15 @@ describe("quick reviews, play examples, week and month facts", () => {
     const r = j.reviews.reviews.find((x) => x.ticker === "ZZTA")!;
     expect(r.header).toMatchObject({ play: "Opening Range Break", grade: "A", quick: true, category: "Opening Range Break", noError: true });
     expect(errorTable(j).map((e) => e.error)).toEqual(["Chased the open.", "Chased the open"]);
+  });
+
+  it("writes the setup type and invalidation (Q93)", () => {
+    const md = buildQuickReviewMarkdown(a, { ...blankAnswers, play: "ORB", setupType: "curl", invalidation: "Takes out the bounce high at 50.02." });
+    expect(md).toContain("**Setup Type:** CURL\n");
+    expect(md).toContain("## Category\n\nORB\n\n## Invalidation\n\nTakes out the bounce high at 50.02.\n");
+    const full = buildReviewMarkdown(a, { ...blankAnswers, setupType: "BREAK" });
+    expect(full).toContain("## Invalidation\n\n(not answered)\n\n## Context");
+    expect(buildQuickReviewMarkdown(a, blankAnswers)).not.toContain("Invalidation");
   });
 
   it("lists a play's examples, case- and space-insensitive", () => {

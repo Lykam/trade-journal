@@ -27,17 +27,34 @@ export interface ReviewAnswers {
   grade: string;
   sizeMatched: string;
   seeIt: string;
+  /** Q93 (SMB Capital): the setup type (BREAK / CURL / TURN) and the price behavior that proves it wrong, written before entry. */
+  setupType: string;
+  invalidation: string;
 }
 
 /** QUICK (five fields, the day-trade default) or FULL (Template.md's sections), Q90. */
 export type ReviewMode = "quick" | "full";
 export const GRADES = ["A", "B", "C"] as const;
+export const SETUP_TYPES = ["BREAK", "CURL", "TURN"] as const;
+
+/** Where each setup type is wrong (Q93): the stop follows the type, not a fixed size. */
+export const INVALIDATION_HINTS: Record<string, string> = {
+  BREAK: "Break: back inside the range (halfway in, or VWAP), not the low of day.",
+  CURL: "Curl: the bounce high gets taken out.",
+  TURN: "Turn: the level it turned on breaks.",
+};
 
 export const blankAnswers: ReviewAnswers = {
   category: "", context: "", dailyChart: "", intradayChart: "", level2: "",
   howTraded: "", howResolved: "", error: "", howShouldHaveTraded: "", howToFindMore: "", lessons: "",
-  play: "", grade: "", sizeMatched: "", seeIt: "",
+  play: "", grade: "", sizeMatched: "", seeIt: "", setupType: "", invalidation: "",
 };
+
+/** The `## Invalidation` section (Q93), only when a setup type or invalidation was given. */
+function invalidationLines(a: ReviewAnswers): string[] {
+  if (!a.setupType.trim() && !a.invalidation.trim()) return [];
+  return ["", "## Invalidation", "", a.invalidation.trim() || "(not answered)"];
+}
 
 const money = (n: number) => `${n < 0 ? "-" : "+"}$${Math.abs(n).toFixed(2)}`;
 
@@ -88,6 +105,7 @@ function headerLines(idea: Idea, a: ReviewAnswers, mode: ReviewMode): string[] {
     ...(one(a.play) ? [`**Play:** ${one(a.play)}`] : []),
     ...(one(a.grade) ? [`**Grade:** ${one(a.grade).toUpperCase()}`] : []),
     ...(one(a.sizeMatched) ? [`**Size Matched Grade:** ${one(a.sizeMatched).toUpperCase()}`] : []),
+    ...(one(a.setupType) ? [`**Setup Type:** ${one(a.setupType).toUpperCase()}`] : []),
   ];
 }
 
@@ -105,6 +123,7 @@ export function buildQuickReviewMarkdown(idea: Idea, a: ReviewAnswers, charts: R
     "## Category",
     "",
     a.play.trim() || a.category.trim() || "(not answered)",
+    ...invalidationLines(a),
   ];
   const images = imageLines(idea, charts, ["1m", "5m"], "intraday");
   if (images.length) lines.push("", "## Intraday Chart", "", ...images.slice(0, -1));
@@ -122,6 +141,7 @@ export function buildReviewMarkdown(idea: Idea, a: ReviewAnswers, charts: Review
     "## Category",
     "",
     a.category.trim() || "(not answered)",
+    ...invalidationLines(a),
     "",
     "## Context",
     "",
