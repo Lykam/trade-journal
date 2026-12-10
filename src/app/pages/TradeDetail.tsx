@@ -22,6 +22,9 @@ import { TradingViewChart } from "../components/TradingViewChart";
 import { Timeline } from "../components/OpenPositions";
 import { Pnl } from "../components/Pnl";
 import { LazyReview } from "../components/LazyReview";
+import { ThesisPanel } from "../components/Theses";
+import { useTheses } from "../theses";
+import { reviewSeed } from "../../core/theses/theses";
 import { useImageSrcs } from "../data";
 import { useEntries } from "../cadence";
 import { readPlays } from "../../core/plays/plays";
@@ -112,6 +115,7 @@ export function TradeDetail({ data, journal: j, id, view, now }: { data: DataBun
           <Charts key={t.id} data={data} journal={j} t={t} />
         </div>
         <div className="col">
+          <ThesisPanel data={data} journal={j} t={t} />
           <NotesPanel data={data} journal={j} t={t} />
         </div>
       </div>
@@ -404,6 +408,8 @@ function NotesPanel({ data, journal: j, t }: { data: DataBundle; journal: Journa
   const [writing, setWriting] = useState(false);
   const entries = useEntries(data);
   const playNames = useMemo(() => readPlays(data.playbook?.plays).map((p) => p.header.name), [data]);
+  const theses = useTheses(data, j);
+  const seed = useMemo(() => reviewSeed(theses.byIdea.get(t.ideaId) ?? []), [theses, t.ideaId]);
   if (reviews.length) {
     return (
       <section className="panel notes" aria-label="Review">
@@ -438,6 +444,7 @@ function NotesPanel({ data, journal: j, t }: { data: DataBundle; journal: Journa
             existingImages={data.playbook?.images ?? []}
             plays={playNames}
             morning={entries.daily.get(idea.date) ?? null}
+            seed={seed}
             onDone={() => setWriting(false)}
           />
         ) : (

@@ -57,7 +57,7 @@ function MorningContext({ entry, date }: { entry: Entry | null; date: string }) 
   );
 }
 
-export function JournalForm({ idea, existingReviewPaths, existingImages, onDone, plays = [], morning = null }: {
+export function JournalForm({ idea, existingReviewPaths, existingImages, onDone, plays = [], morning = null, seed = null }: {
   idea: Idea;
   /** Names from PLAYS, offered for the Play field (Q90). */
   plays?: string[];
@@ -67,9 +67,11 @@ export function JournalForm({ idea, existingReviewPaths, existingImages, onDone,
   existingReviewPaths: string[];
   /** Playbook image paths, for the chart upload's name preview. */
   existingImages: string[];
+  /** Answers filled in from the idea's trade thesis (§6.7j, Q94), editable like any other. */
+  seed?: Partial<ReviewAnswers> | null;
   onDone?: () => void;
 }) {
-  const [a, setA] = useState<ReviewAnswers>(blankAnswers);
+  const [a, setA] = useState<ReviewAnswers>(() => ({ ...blankAnswers, ...seed }));
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [dailyUpload, setDailyUpload] = useState<Upload | null>(null);
   const [intradayUpload, setIntradayUpload] = useState<Upload | null>(null);

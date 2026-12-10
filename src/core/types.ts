@@ -276,6 +276,8 @@ export interface PlaybookData {
   libraryRoutines?: ReviewFile[];
   /** Journal/{Daily,Weekly,Monthly}/*.md, the review cadence entries (§6.7i, Q89). */
   journal?: ReviewFile[];
+  /** Theses/*.md, trade theses from the phone app (§6.7j, Q94). */
+  theses?: ReviewFile[];
 }
 
 /** Everything the app reads: served by the dev plugin in dev, decrypted from data.enc in production. */

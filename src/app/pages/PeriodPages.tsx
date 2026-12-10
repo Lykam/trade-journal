@@ -11,6 +11,7 @@ import { chartsFor } from "../../core/reviews/images";
 import type { DataBundle } from "../../core/types";
 import { useDeploying, useEntries } from "../cadence";
 import { EntryForm } from "../components/EntryForm";
+import { WeekTheses } from "../components/Theses";
 import { useImageSrcs } from "../data";
 import { DOW, money, monthLabel, pnlClass } from "../format";
 import { reviewLink, tradeLink } from "./TradesPage";
@@ -122,6 +123,7 @@ export function WeekPage({ data, journal: j, monday, view }: { data: DataBundle;
           </ul>
         ) : <div className="dim small">No errors named in this week's reviews.</div>}
       </section>
+      <WeekTheses data={data} journal={j} monday={monday} view={view} />
     </>
   );
 
