@@ -10,6 +10,7 @@ import type { Journal } from "../../core/journal/journal";
 import type { DataBundle } from "../../core/types";
 import { useDeploying, useEntries } from "../cadence";
 import { EntryForm } from "../components/EntryForm";
+import { DayTheses } from "../components/Theses";
 import { DOW, money, pnlClass } from "../format";
 import { reviewLink, tradeLink } from "./TradesPage";
 
@@ -125,7 +126,7 @@ export function DayPage({ data, journal: j, date, view, now }: { data: DataBundl
             questions: QUESTIONS.daily.filter((q) => q.part === "report"),
           },
         ]}
-        aside={factsPanel}
+        aside={<>{factsPanel}<DayTheses data={data} journal={j} date={date} view={view} /></>}
       />
     </main>
   );

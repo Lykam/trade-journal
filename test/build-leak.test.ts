@@ -149,6 +149,14 @@ describe("vite build output", () => {
   });
 });
 
+describe("thesis names (Q94)", () => {
+  it("are private by path and file name", () => {
+    const names = playbookNames({ reviews: [], images: [], theses: [{ path: "Theses/2026-12-10-ZZQX-1042.md" }] });
+    expect(names.has("Theses/2026-12-10-ZZQX-1042.md")).toBe(true);
+    expect(names.has("2026-12-10-ZZQX-1042.md")).toBe(true);
+  });
+});
+
 describe("encrypted dist (canary bundle)", () => {
   const names = () => playbookNames({ reviews: [{ path: `Reviews/${REVIEW_NAME}.md` }], images: [`Images/2026-09-20/${IMAGE_NAME}`] });
 
@@ -202,7 +210,7 @@ describe("encrypted dist (canary bundle)", () => {
     const empty = join(tmp, "empty-playbook");
     mkdirSync(empty);
     const { bundle, images } = bundleData({ ...sources, playbookDir: empty });
-    expect(bundle.playbook).toEqual({ reviews: [], images: [], plays: [], library: [], routines: [], libraryRoutines: [], journal: [] });
+    expect(bundle.playbook).toEqual({ reviews: [], images: [], plays: [], library: [], routines: [], libraryRoutines: [], journal: [], theses: [] });
     expect(images).toEqual([]);
     const dir = join(tmp, "dist-empty");
     cpSync(outDir, dir, { recursive: true });
