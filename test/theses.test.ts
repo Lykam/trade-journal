@@ -18,7 +18,7 @@ function thesisMd(o: { ticker?: string; created?: string; type?: string; entry?:
     `**Ticker:** ${o.ticker ?? "ZZTA"}`,
     `**Trade Type:** ${o.type ?? "SWING"}`,
     `**Entry Date:** ${o.entry ?? "2026-12-10"}`,
-    ...(o.play === undefined ? ["**Play:** Episodic Pivot"] : o.play ? [`**Play:** ${o.play}`] : []),
+    ...(o.play === undefined ? ["**Setup:** Episodic Pivot"] : o.play ? [`**Setup:** ${o.play}`] : []),
     ...(o.tactic === undefined ? ["**Entry Tactic:** Opening range high"] : o.tactic ? [`**Entry Tactic:** ${o.tactic}`] : []),
     ...(o.stop === undefined ? ["**Stop:** 12.50"] : o.stop ? [`**Stop:** ${o.stop}`] : []),
     `**Status:** ${o.status ?? "Watching"}`,
@@ -49,6 +49,10 @@ describe("parsing", () => {
     const md = thesisMd({ ticker: "ZZTU", entry: "Undefined", play: "", tactic: "", stop: "", status: "Archived" }).replace(/\n/g, "\r\n");
     const t = parseThesis(file("Theses/2026-12-10-ZZTU-1042-2.md", md), symbols);
     expect(t).toMatchObject({ ticker: "ZZTU", underlying: "ZZTA", entryDate: null, play: null, tactic: null, stop: null, archived: true });
+  });
+
+  it("reads **Play:** from files written before it was called Setup", () => {
+    expect(parseThesis(file("Theses/2026-12-10-ZZTA-0832.md", thesisMd().replace("**Setup:**", "**Play:**"))).play).toBe("Episodic Pivot");
   });
 
   it("falls back to the file name for ticker and time, and skips files outside Theses/", () => {

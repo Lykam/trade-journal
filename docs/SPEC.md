@@ -1669,8 +1669,8 @@ can't be reconstructed later.
 **The app** (Kotlin, Jetpack Compose; built and signed by its own CI):
 
 - One screen: **Ticker**, **Trade type** (SWING default / DAY), **Setup** (the
-  plays in Playbook `Plays/`, then `Library/`, or typed), **Entry tactic** (that
-  play's Entry Tactics, or typed), **Original stop** (a price), **Entry date**
+  LONG and SHORT setups in Playbook `ThesisOptions.md`, or typed), **Entry
+  tactic** (its Entry Tactics list, or typed), **Original stop** (a price), **Entry date**
   (Today default, a picked day, or **Undefined**) and **Thesis**. The created
   time (ET) is added automatically. Market mood and the day's overall thoughts
   stay in the daily entry, not here. No chart: the price chart at that moment
@@ -1680,7 +1680,9 @@ can't be reconstructed later.
   app (right away, 10 or 30 minutes, or only on SYNC), with a fine-grained token
   limited to Playbook Contents (encrypted with an Android Keystore key, kept out
   of backups). The commit restarts if main moves; it never force-pushes. Each
-  sync also refreshes the plays list.
+  sync also rereads `ThesisOptions.md` when it changed (`## Long Setups`, `##
+  Short Setups`, `## Entry Tactics`, one `- ` item each; the app has the same
+  lists built in until its first sync). The journal doesn't read that file.
 
 **Files** (Playbook `Theses/<created date>-<TICKER>-<HHMM>.md`, `-2`, `-3` on a
 clash; `src/core/theses/`):
@@ -1692,8 +1694,8 @@ clash; `src/core/theses/`):
 **Ticker:** NVDA
 **Trade Type:** SWING
 **Entry Date:** 2026-12-10            (or Undefined)
-**Play:** Episodic Pivot (EP)         (optional)
-**Entry Tactic:** Opening range high  (optional)
+**Setup:** Earnings Gapper            (optional; early files said **Play:**)
+**Entry Tactic:** 5 min ORB           (optional)
 **Stop:** 123.45                      (optional)
 **Status:** Watching                  (Taken / Archived once changed in the journal)
 **Idea ID:** sc-…                     (added by PAIR THESIS)
@@ -1720,7 +1722,7 @@ ARCHIVED (archived theses never pair).
 **Trade detail:**
 
 - **At entry** panel above the review: each paired thesis with its trade
-  type, entry date, play, tactic, stop and text, and how it paired.
+  type, entry date, setup, tactic, stop and text, and how it paired.
 - With no paired thesis, **Thesis · not paired** lists unpaired, unarchived
   theses for the stock whose entry date is within **5 trading days** of the
   idea's open date (either side; weekdays, holidays not modeled), or
@@ -1729,7 +1731,7 @@ ARCHIVED (archived theses never pair).
   step, read fresh at commit time and refused if the file changed since the
   page loaded. A changed thesis shows at once, before the redeploy.
 - **WRITE REVIEW IN APP** starts with the thesis filled in: Play and Category
-  from the play, Context from the thesis text, and the entry tactic and
+  from the setup, Context from the thesis text, and the entry tactic and
   original stop under How I Traded It. All of it stays editable.
 
 **Daily entry:** a THESES panel lists the theses written that day with their
@@ -2267,7 +2269,7 @@ the commit leaves the private repo.
 | Q91 | Weekly film study | Same request: a weekly page laying the week's best and worst ideas side by side with charts, each day's morning context, and repeated errors, plus four questions, in `Journal/Weekly/` (§6.7i). |
 | Q92 | Monthly review | Same request: a monthly page of P&L by play, grade, style, mood and error, review coverage, and four questions, in `Journal/Monthly/` (§6.7i). |
 | Q93 | Setup type and invalidation | Owner request 2026-12-06, from SMB Capital's "cut your losses short" video (https://www.youtube.com/watch?v=5risiDoc0Xw): before any entry, name the trade type (break, curl or turn) and the price behavior that proves it wrong, since each type has its own stop. Added to every trade review, QUICK and FULL, and to the playbook-review skill (§6.7i). Named Setup Type because Trade Type already means DAY / SWING. |
-| Q94 | Trade theses from the phone | Owner request 2026-12-10: capture the thesis in the moment (play, entry tactic, original stop, thesis) on a native Android app, batch-committed to Playbook, and let the journal pair it with the trade and handle the post-mortem. Pairs on the entry date only, with Undefined and a 5-trading-day manual PAIR THESIS for the rest; TAKEN derived, not written back; Setup Type left out for now (the entry tactic mostly covers it). §6.7j. |
+| Q94 | Trade theses from the phone | Owner request 2026-12-10: capture the thesis in the moment (setup, entry tactic, original stop, thesis) on a native Android app, batch-committed to Playbook, and let the journal pair it with the trade and handle the post-mortem. Pairs on the entry date only, with Undefined and a 5-trading-day manual PAIR THESIS for the rest; TAKEN derived, not written back; Setup Type left out for now (the entry tactic mostly covers it). §6.7j. |
   desktop and 390 px width; the owner checks the real site after the merge.
   #24's features are listed in §11, not built.
 - Milestones 8–12 (2026-10-04) are tested locally, including the full deploy

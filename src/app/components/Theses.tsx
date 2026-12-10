@@ -21,7 +21,7 @@ function ThesisFacts({ th }: { th: Thesis }) {
       <div className="row small">
         {th.tradeType && <span className="chip">{th.tradeType.toUpperCase()}</span>}
         <span className="muted">ENTRY {th.entryDate ? mmdd(th.entryDate) : "UNDEFINED"}</span>
-        {th.play && <span>PLAY <b>{th.play}</b></span>}
+        {th.play && <span>SETUP <b>{th.play}</b></span>}
         {th.tactic && <span>TACTIC <b>{th.tactic}</b></span>}
         {th.stop !== null && <span>STOP <b>{price(th.stop)}</b></span>}
       </div>

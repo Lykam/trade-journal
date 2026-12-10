@@ -9,8 +9,8 @@
 //   **Ticker:** NVDA
 //   **Trade Type:** SWING | DAY
 //   **Entry Date:** 2026-12-10 | Undefined
-//   **Play:** Episodic Pivot (EP)          (optional)
-//   **Entry Tactic:** Opening range high   (optional)
+//   **Setup:** Earnings Gapper             (optional; early files said **Play:**)
+//   **Entry Tactic:** 5 min ORB            (optional)
 //   **Stop:** 123.45                       (optional)
 //   **Status:** Watching | Taken | Archived
 //   **Idea ID:** sc-…                      (added when paired by hand)
@@ -53,6 +53,7 @@ export interface Thesis {
   tradeType: Style | null;
   /** The ET day the trade was expected to open; null when Undefined. */
   entryDate: string | null;
+  /** The setup, from **Setup:** (or **Play:** in early files). */
   play: string | null;
   tactic: string | null;
   stop: number | null;
@@ -120,7 +121,7 @@ export function parseThesis(file: ReviewFile, symbols: SymbolsMap = {}): Thesis 
     createdAt: createdDate && createdTime ? new Date(`${createdDate}T${createdTime}:00${etOffset(createdDate, `${createdTime}:00`)}`).toISOString() : null,
     tradeType: type.startsWith("day") ? "day" : type.startsWith("swing") ? "swing" : null,
     entryDate: entry && DATE_RE.test(entry) ? DATE_RE.exec(entry)![1]! : null,
-    play: get("play"),
+    play: get("setup") ?? get("play"),
     tactic: get("entry tactic"),
     stop: Number.isFinite(stop) && stop > 0 ? stop : null,
     archived: /^archived/i.test(get("status") ?? ""),

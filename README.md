@@ -39,7 +39,7 @@ generated in your browser; nothing to log in to)
   paste the transcript into a Claude session with the Playbook checkout and
   ask it to write the file (SPEC §6.7g).
 - **Theses:** trade theses written on the phone with the Trade Thesis Android
-  app (play, entry tactic, original stop, thesis), committed to Playbook
+  app (setup, entry tactic, original stop, thesis), committed to Playbook
   `Theses/`. Each pairs with the trade opened on its entry date, or by hand
   within five trading days; it shows above the trade's review and fills in the
   review form. Theses never taken are listed in the weekly film study.
