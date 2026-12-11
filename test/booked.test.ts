@@ -81,6 +81,12 @@ describe("booked date filter", () => {
     expect([t, c].filter(tradeMatcher({ ...day, booked: true }, ctx))).toEqual([t, c]);
   });
 
+  it("also lists trades opened in the range, so a day shows what was entered", () => {
+    const [t, c] = [swing(), closed({ symbol: "ZZTA", closedAt: TUE, net: -1 })];
+    const mon = { ...emptyFilter(), from: "2026-10-05", to: "2026-10-05", booked: true };
+    expect([t, c].filter(tradeMatcher(mon, ctx))).toEqual([t]); // bought Monday, nothing booked Monday
+  });
+
   it("round-trips through the URL and labels the date chip", () => {
     const v = parseView(new URLSearchParams("date=2026-10-06&booked=1"));
     expect(v.filter).toMatchObject({ from: "2026-10-06", to: "2026-10-06", booked: true });
@@ -105,6 +111,19 @@ describe("Trades page with BOOKED", () => {
     // Sorting on P&L uses the booked amount, so the open trim sorts with the rest.
     const byPnl = viewRows(journal(), { ...v, sort: { key: "pnl", dir: "desc" } });
     expect(byPnl.map((r) => r.symbol)).toEqual(["NVQU", "ZZTA"]);
+  });
+
+  it("marks a row opened in the range with nothing booked there as entry-only, outside the result", () => {
+    const later = closeLater(swing(), THU, 27.21); // bought Mon, trimmed Tue, closed Thu: a win
+    const trades = [later, closed({ symbol: "ZZTA", openedAt: MON, closedAt: MON, net: -1 })];
+    const j = buildJournal({ derived: { generated: true, generator: "test", trades, ideas: ideasOf(trades) }, symbols: {}, config, playbook: { reviews: [], images: [] } }, "2026-10-09");
+    const rows = viewRows(j, parseView(new URLSearchParams("date=2026-10-05&booked=1")));
+    expect(rows.map((r) => [r.symbol, r.openedOnly, r.booked?.net])).toEqual([["NVQU", true, 0], ["ZZTA", false, -1]]);
+    // Monday's P&L and record are ZZTA's alone; NVQU's win lands on the days it booked.
+    expect(summarizeRows(rows, "net")).toMatchObject({ pnl: -1, wins: 0, losses: 1, openedOnly: 1 });
+    // On Tuesday NVQU booked its trim, so it's a booked row there.
+    const tue = viewRows(j, parseView(new URLSearchParams("date=2026-10-06&booked=1")));
+    expect(tue.map((r) => [r.symbol, r.openedOnly])).toEqual([["NVQU", false]]);
   });
 
   it("keeps whole-trade results without BOOKED", () => {

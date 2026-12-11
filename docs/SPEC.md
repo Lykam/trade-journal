@@ -1233,7 +1233,7 @@ dashboard quick view has, plus:
   If a weekend day in view has trades, that month (or year) shows all seven
   days again, in the `weekStartsOn` order, so nothing is ever hidden.
 - Clicking a day opens the Trades page with the trades booked that day
-  (`booked=1`, Q67). Today's cell
+  (`booked=1`, Q67), plus the trades opened that day (Q95). Today's cell
   has an amber outline. Arrows step between months, and a **year view**
   shows a 12-month heatmap with weekday letters above each month and a
   one-line color legend.
@@ -2187,6 +2187,7 @@ the commit leaves the private repo.
 | Q91 | Weekly film study | Same request: a weekly page laying the week's best and worst ideas side by side with charts, each day's morning context, and repeated errors, plus four questions, in `Journal/Weekly/` (§6.7i). |
 | Q92 | Monthly review | Same request: a monthly page of P&L by play, grade, style, mood and error, review coverage, and four questions, in `Journal/Monthly/` (§6.7i). |
 | Q93 | Setup type and invalidation | Owner request 2026-12-06, from SMB Capital's "cut your losses short" video (https://www.youtube.com/watch?v=5risiDoc0Xw): before any entry, name the trade type (break, curl or turn) and the price behavior that proves it wrong, since each type has its own stop. Added to every trade review, QUICK and FULL, and to the playbook-review skill (§6.7i). Named Setup Type because Trade Type already means DAY / SWING. |
+| Q95 | Opens in the day list | Owner request 2026-12-11: a calendar day's list should show the stocks opened that day, not only the ones that booked (closed or trimmed). With `booked=1` the Trades filter also matches trades **opened** in the range. A row opened there that booked nothing there shows `OPENED` in the P&L column (whole trade in the title), adds 0 to the booked total and stays out of the win/loss count, whose result belongs to the day it booked; the trades tile notes `n ENTERED ONLY`. The calendar cell's P&L and count are unchanged (booked only). (2026-12-11) |
   desktop and 390 px width; the owner checks the real site after the merge.
   #24's features are listed in §11, not built.
 - Milestones 8–12 (2026-10-04) are tested locally, including the full deploy

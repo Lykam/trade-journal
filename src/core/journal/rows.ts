@@ -33,6 +33,8 @@ export interface Row {
   net: number;
   /** With the BOOKED filter: P&L the row booked in its date range (trims and closes, Q67); else null. */
   booked: { gross: number; net: number } | null;
+  /** With the BOOKED filter: the row opened in the range and booked nothing there, so it's listed as an entry only. */
+  openedOnly: boolean;
   /** Win/loss/breakeven from net P&L of scored trades (Q2); null if none are scored. */
   result: TradeResult | null;
   open: boolean;
@@ -57,6 +59,11 @@ export function bookedIn(t: Trade, range: BookedRange, mode: PnlMode): number {
   let sum = 0;
   for (const [d, v] of bookedByDay(t, mode)) if ((!range.from || d >= range.from) && (!range.to || d <= range.to)) sum += v;
   return cents(sum);
+}
+
+/** Whether a trade booked anything (a trim or the close) inside the range. */
+export function booksIn(t: Trade, range: BookedRange): boolean {
+  return [...bookedByDay(t, "net").keys()].some((d) => (!range.from || d >= range.from) && (!range.to || d <= range.to));
 }
 
 /** The range the BOOKED filter covers, or null when the view isn't booked (Q67). */
@@ -99,6 +106,7 @@ function makeRow(kind: Row["kind"], id: string, trades: Trade[], j: Journal, ord
     booked: range
       ? { gross: cents(sorted.reduce((s, t) => s + bookedIn(t, range, "gross"), 0)), net: cents(sorted.reduce((s, t) => s + bookedIn(t, range, "net"), 0)) }
       : null,
+    openedOnly: !!range && !sorted.some((t) => booksIn(t, range)),
     result: scored.length === 0 ? null : kind === "trade" ? first.result : scoredNet > 0 ? "win" : scoredNet < 0 ? "loss" : "breakeven",
     open,
     reviewed: j.reviews.byIdea.has(first.ideaId),
@@ -135,7 +143,7 @@ function sortValue(r: Row, key: SortKey, pnl: PnlMode): number | string | null {
     case "executions": return r.executions;
     case "hold": return r.holdMinutes ?? r.holdDays * 1440;
     // An open row has no result yet: it sorts after the closed ones either way (#14).
-    // With BOOKED, every row has an amount booked in the range, open ones included (Q67).
+    // With BOOKED, every row has an amount booked in the range, open ones included (Q67); an entry-only row's is 0.
     case "pnl": return r.booked ? r.booked[pnl] : r.open ? null : pnlOf(r, pnl);
     case "review": return r.reviewed ? 1 : 0;
     case "notes": return r.note || null;
@@ -188,12 +196,15 @@ export interface RowSummary {
   booked: boolean;
   /** Rows still open (no result yet). */
   open: number;
+  /** With BOOKED: rows opened in the range that booked nothing there (their result belongs to a later day). */
+  openedOnly: number;
   volume: number;
 }
 
 /** Totals over rows. In the Idea view each idea counts once, scored on its trades' combined net P&L. */
 export function summarizeRows(rows: Row[], pnl: PnlMode): RowSummary {
-  const count = (res: TradeResult) => rows.filter((r) => r.result === res).length;
+  // An entry-only row's win or loss is booked on a later day, so it isn't this range's result.
+  const count = (res: TradeResult) => rows.filter((r) => !r.openedOnly && r.result === res).length;
   const wins = count("win");
   const losses = count("loss");
   const scored = rows.flatMap((r) => r.trades).filter(isScored);
@@ -201,6 +212,7 @@ export function summarizeRows(rows: Row[], pnl: PnlMode): RowSummary {
   return {
     rows: rows.length,
     open: rows.filter((r) => r.open).length,
+    openedOnly: rows.filter((r) => r.openedOnly).length,
     trades: rows.reduce((s, r) => s + r.trades.length, 0),
 
     wins, losses, breakevens: count("breakeven"),
