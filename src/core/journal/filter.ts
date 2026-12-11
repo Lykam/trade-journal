@@ -41,7 +41,7 @@ export interface TradeFilter {
   preset: Preset | null;
   from: string | null;
   to: string | null;
-  /** With a date range: trades that booked P&L in it (a trim or the close), not trades dated in it (Q67). */
+  /** With a date range: trades that booked P&L in it (a trim or the close) or opened in it, not trades dated in it (Q67). */
   booked: boolean;
   flag: Flag | null;
 }
@@ -200,7 +200,7 @@ export function tradeMatcher(f: TradeFilter, ctx: MatchContext): (t: Trade) => b
     if (f.review && ctx.reviewed(t) !== (f.review === "yes")) return false;
     if (from || to) {
       const inRange = (d: string) => (!from || d >= from) && (!to || d <= to);
-      if (f.booked ? ![...bookedByDay(t, "net").keys()].some(inRange) : !inRange(tradeDate(t))) return false;
+      if (f.booked ? !inRange(etDate(t.openedAt)) && ![...bookedByDay(t, "net").keys()].some(inRange) : !inRange(tradeDate(t))) return false;
     }
     if (tags.length) {
       const have = new Set(ctx.tagsOf(t).map((x) => x.toLowerCase()));

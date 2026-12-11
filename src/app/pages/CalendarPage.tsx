@@ -256,7 +256,7 @@ export function CalendarPage({ data, journal: j, view, params }: { data: DataBun
 
         </div>
       </section>
-      <div className="dim small">P&amp;L lands on the day it's booked (ET). Trims on their day, the rest on the close. Darker = bigger day. 📄 = trade review. ✓ / ◐ = daily journal done / morning only (see REVIEW).</div>
+      <div className="dim small">P&amp;L lands on the day it's booked (ET). Trims on their day, the rest on the close. Darker = bigger day. Click a day for its trades, the ones opened that day included. 📄 = trade review. ✓ / ◐ = daily journal done / morning only (see REVIEW).</div>
     </main>
   );
 }

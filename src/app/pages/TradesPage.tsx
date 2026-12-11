@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { queryOf, tradeDate, viewToParams, type SortKey, type ViewState } from "../../core/journal/filter";
 import { groupPnl, reviewsOf, type Journal } from "../../core/journal/journal";
-import { bookedIn, bookedRange, paginate, summarizeRows, viewRows, type Row } from "../../core/journal/rows";
+import { bookedIn, bookedRange, booksIn, paginate, summarizeRows, viewRows, type Row } from "../../core/journal/rows";
 import { holdLabel } from "../../core/dashboard/dashboard";
 import type { DataBundle, Trade } from "../../core/types";
 import { BulkBar } from "../components/BulkBar";
@@ -88,7 +88,7 @@ export function TradesPage({ data, journal: j, view }: { data: DataBundle; journ
           <div className="muted small">{summary.wins}W {summary.losses}L{summary.breakevens ? ` ${summary.breakevens}BE` : ""}{view.pnl === "gross" ? " · ON NET" : ""}</div>
         </div>
         {/* Open rows are listed but have no result: say how many, so the count matches Reports (closed only) (#16). */}
-        <div><div className="label small">{unit}</div><div className="v">{summary.rows}</div><div className="muted small">{summary.open} OPEN · {summary.rows - summary.open} CLOSED</div></div>
+        <div><div className="label small">{unit}</div><div className="v">{summary.rows}</div><div className="muted small">{summary.open} OPEN · {summary.rows - summary.open} CLOSED{summary.openedOnly ? ` · ${summary.openedOnly} ENTERED ONLY` : ""}</div></div>
         <div><div className="label small">SHARES TRADED</div><div className="v">{qty(summary.volume)}</div></div>
 
       </section>
@@ -158,7 +158,7 @@ export function TradesPage({ data, journal: j, view }: { data: DataBundle; journ
                         <td className="num ph-hide">{r.executions}</td>
                         <td className="muted ph-hide">{rowHold(r)}{r.firstDate !== r.date ? ` · from ${mmdd(r.firstDate)}` : ""}</td>
                         <td className="num">
-                          {r.booked ? <BookedPnl value={r.booked[view.pnl]} open={r.open} whole={groupPnl(j, r.trades, view.pnl)} b /> : <Pnl p={groupPnl(j, r.trades, view.pnl)} b />}
+                          {r.booked ? <BookedPnl value={r.booked[view.pnl]} open={r.open} whole={groupPnl(j, r.trades, view.pnl)} openedOnly={r.openedOnly} b /> : <Pnl p={groupPnl(j, r.trades, view.pnl)} b />}
                         </td>
                         <td onClick={(e) => e.stopPropagation()}>
                           {review ? <a href={reviewLink(review.id)} title="Open review" aria-label="Open review">📄</a> : null}
@@ -178,7 +178,7 @@ export function TradesPage({ data, journal: j, view }: { data: DataBundle; journ
                           <td className="num ph-hide">{t.fillIds.length}</td>
                           <td className="muted ph-hide">{t.status === "open" ? "open" : holdLabel(t)}</td>
                           <td className="num">
-                            {range ? <BookedPnl value={bookedIn(t, range, view.pnl)} open={t.status === "open"} whole={groupPnl(j, [t], view.pnl)} /> : <Pnl p={groupPnl(j, [t], view.pnl)} />}
+                            {range ? <BookedPnl value={bookedIn(t, range, view.pnl)} open={t.status === "open"} whole={groupPnl(j, [t], view.pnl)} openedOnly={!booksIn(t, range)} /> : <Pnl p={groupPnl(j, [t], view.pnl)} />}
                           </td>
                           <td />
                           {showNotes && <td className="note ph-hide" title={t.note}>{t.note}</td>}

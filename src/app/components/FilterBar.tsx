@@ -116,7 +116,7 @@ export function FilterBar({
       </div>
       {f.booked && dates && (f.preset || f.from || f.to) && (
         <div className="fflag">
-          <span className="chip accent">BOOKED</span> Trades with a trim or close on these dates, as the calendar counts them
+          <span className="chip accent">BOOKED</span> Trades opened, trimmed or closed on these dates; P&amp;L as the calendar counts it
           <button type="button" className="btn ghost small" onClick={() => set({ booked: false })} aria-label="Show trades dated in this range instead">✕</button>
         </div>
       )}
