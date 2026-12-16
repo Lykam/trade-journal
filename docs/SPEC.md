@@ -1659,6 +1659,95 @@ trades (still required, Q70):
   / trading days, weekly reviews done / weeks).
 - Questions: *Keep*, *Cut*, *Earned a size increase?*, *Focus next month*.
 
+### 6.7k Setup grades and play examples (Q97)
+
+Vantage grades the **setup** of each swing idea: was it a good long setup
+when I took it, judged by how that setup did in the market's liquid leaders
+(Vantage's Historical moves list), and did it make it to my first sale into
+strength? Vantage does all the work (Vantage SPEC §73) and pushes the result
+to trade-history; this app only shows it. Not graded: sizing, risk or
+execution. Inverse and leveraged ETFs are judged on their underlying, never
+the ETF.
+
+**Data** (trade-history, written only by Vantage's grader, like `derived/trades.json`):
+
+- `derived/grades.json`: per idea id, the underlying (and the ETF it went
+  through), side, setup and where it came from (thesis / review / correction /
+  detected), the setup the thesis named, entry, stop and its source (thesis,
+  review, correction, or the entry day's low, assumed; the underlying's high
+  for an inverse ETF), VIX and its band, market state, the factors and their
+  points, the **letter** (A–D) and **plus**, the letter's history (made-it
+  rate, mean R at the first sale, N), and the **outcome** (made it / stopped /
+  flat / pending / short not graded yet, the first-sale day, R and % there,
+  what the rest made after it, the run's %, days held). Schema
+  `schema/grades.schema.json`; optional, so a deploy without it shows nothing.
+- `derived/grade-charts/<ideaId>.json`: the underlying's daily bars around the
+  idea, its 10/20/50/200 SMAs and the marks (setup range, entry level, stop,
+  my fills, first sale, trail exit, extension trims). Bundled and encrypted
+  like the rest of the data; loaded when a Trade detail opens.
+
+**Trade detail** (swing ideas with a grade):
+
+- A **SETUP GRADE** card beside the review, above the charts:
+  - the letter, big (`B+`), with the setup and its source ("Delayed HVC ·
+    from thesis"); a named setup that wasn't detected says so ("Flat Base
+    Breakout named; not detected. Saw: MA Undercut and Rally");
+  - what the letter means historically: "B: made it 58% · +1.4R at the first
+    sale · 312 cases";
+  - the outcome: "Made it · day 5 · +2.1R (+6.8%) · rest +3.4R (+); run
+    +41% in 27 days" or "Stopped day 2 · −1R", or PENDING with the first-sale
+    day;
+  - the stop and its source ("Stop 30.88 · entry day's low, assumed"), the
+    VIX band ("VIX 22 · first sale day 2, 50%"), the market state;
+  - the factors that moved it most, up and down ("RS 94 +12 · flat 50 SMA
+    −8"), the rest behind a toggle;
+  - for an ETF: "Graded on MU (via MUZ)";
+  - my own review grade beside it when the review has one ("Your grade: B");
+  - "Graded by rules v3 on 2026-12-17".
+- A **SETUP CHART**: the grade chart drawn with the free `lightweight-charts`
+  library (§11's long-planned TradingView-style chart, now with data): daily
+  candles and volume, the four SMAs, the setup's range outlined, the entry
+  level and stop as lines, my fills as arrows (as on Vantage's charts), and
+  markers for the first sale and where the trail ended. It sits above the
+  Playbook image gallery, which is unchanged.
+
+**Trades:** a **GRADE** column (letter and plus; `–` when not graded,
+`SHORT` for an inverse idea) and a filter by grade and by graded setup.
+
+**Reports:** a **Setups** tab: per graded setup and per letter, my ideas'
+count, made-it rate and mean R at the first sale, beside the letter's
+history from the leaders. It answers "do my A setups beat my C's?" and
+"which setups do I trade best?". With a review grade, how often mine and
+Vantage's agree.
+
+**Plays** (§6.7e):
+
+- Each long setup is a play (`Plays/<slug>.md`), matched to a grade's setup
+  by name (case-insensitive). Stub plays for the setups in
+  `ThesisOptions.md` are created when this is built (name, markets
+  `Stocks`, timeframe `Daily`, its entry tactics, an empty write-up); Range
+  breakout and Tightening breakout are added to `ThesisOptions.md` then.
+- An **Examples** section on a play's page: historical examples of the setup
+  done right, to build conviction (decided 2026-12-16). **+ ADD EXAMPLES**
+  opens a box that takes **several images at once**: paste each with
+  **Ctrl+V** (screenshots taken in Vantage), drop them, or choose files. Each
+  gets an optional caption (e.g. `NVDA 2023-05-25 · flat base · +60% in 8
+  weeks`), can be reordered or removed, and **all are committed together**
+  in one Playbook commit, after the usual COMMIT PREVIEW / CONFIRM COMMIT.
+  Images go to `Images/plays/<slug>/examples/<date>-<n>.<ext>`; the play file
+  gets them in a `## Examples` section (`![caption](../Images/plays/…)` with
+  the caption as a line under each), appended to on later adds. Shown as a
+  thumbnail grid with captions and the lightbox.
+- A **My graded trades** list on the play's page: my ideas graded as this
+  setup, newest first, with date, ticker, letter, outcome and P&L, each
+  linking to its Trade detail.
+
+**Demo:** synthetic grades and grade charts from the generated trades, and
+an example or two per demo play.
+
+**Logging:** `[grades]` console lines on load (ideas graded, rules version,
+missing chart files) and on the Examples commit (images, bytes, commit).
+
 ### 6.7f Movers (Q85)
 
 A research list of the market's biggest weekly moves, for studying how they
@@ -2188,6 +2277,7 @@ the commit leaves the private repo.
 | Q92 | Monthly review | Same request: a monthly page of P&L by play, grade, style, mood and error, review coverage, and four questions, in `Journal/Monthly/` (§6.7i). |
 | Q93 | Setup type and invalidation | Owner request 2026-12-06, from SMB Capital's "cut your losses short" video (https://www.youtube.com/watch?v=5risiDoc0Xw): before any entry, name the trade type (break, curl or turn) and the price behavior that proves it wrong, since each type has its own stop. Added to every trade review, QUICK and FULL, and to the playbook-review skill (§6.7i). Named Setup Type because Trade Type already means DAY / SWING. |
 | Q95 | Opens in the day list | Owner request 2026-12-11: a calendar day's list should show the stocks opened that day, not only the ones that booked (closed or trimmed). With `booked=1` the Trades filter also matches trades **opened** in the range. A row opened there that booked nothing there shows `OPENED` in the P&L column (whole trade in the title), adds 0 to the booked total and stays out of the win/loss count, whose result belongs to the day it booked; the trades tile notes `n ENTERED ONLY`. The calendar cell's P&L and count are unchanged (booked only). (2026-12-11) |
+| Q97 | Setup grades and play examples | Owner request 2026-12-16: grade the setup of each swing idea (not sizing or execution) by how that setup did in the liquid leaders of Vantage's Historical moves list, judged on reaching the first sale into strength (3-5 days, sooner with the VIX over 20 or 25), with a plus when the trailed rest kept paying; always on the underlying, never the ETF; stop from the thesis, the review or the entry day's low (the underlying's high for an inverse ETF). Vantage computes and pushes `derived/grades.json` and grade charts (Vantage SPEC §73); this app shows a grade card and setup chart on Trade detail, a grade column and filter, a Setups report, and on each play an Examples section where several pasted images commit at once, plus the play's graded trades (§6.7k). (Q96 is taken by the three-week gauge window branch.) |
   desktop and 390 px width; the owner checks the real site after the merge.
   #24's features are listed in §11, not built.
 - Milestones 8–12 (2026-10-04) are tested locally, including the full deploy
@@ -2206,7 +2296,8 @@ the commit leaves the private repo.
 
 ## 11. Future
 
-- **TradingView charts on Trade detail,** using the free
+- **TradingView charts on Trade detail** (daily setup charts planned in
+  §6.7k, Q97, from Vantage's grade charts; intraday still open), using the free
   `lightweight-charts` library with execution markers. This needs intraday
   bars from a market-data source, which would also unlock MFE/MAE,
   "best exit", and the Market Behavior and Liquidity reports.
