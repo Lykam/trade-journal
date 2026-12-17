@@ -47,6 +47,8 @@ export interface Config {
     baselineDays: number | null;
     excludeCurrentWeekFromBaseline: boolean;
     minSample: { day: number; swing: number };
+    /** Weeks of closed trades, this one included, that count as recent; missing = 3 each (Q96). */
+    windowWeeks?: { day: number; swing: number };
     bands: { halfSizeBelowPts: number; quarterSizeBelowPts: number };
     swingIncludesOpenPositions: boolean;
   };

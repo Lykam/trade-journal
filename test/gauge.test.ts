@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sessionsBetween, weekStart } from "../src/core/calendar";
-import { baselineSpan, computeGauge, gaugeRules, isOpenAt, positionAt, quoteStatus, sizeState } from "../src/core/gauge/gauge";
+import { DEFAULT_WINDOW_WEEKS, baselineSpan, computeGauge, gaugeRules, windowWeeksOf, isOpenAt, positionAt, quoteStatus, sizeState } from "../src/core/gauge/gauge";
 import type { Quote, Trade } from "../src/core/types";
 import { batch, closed, closeLater, open } from "./factory";
 import { config } from "./helpers";
@@ -57,7 +57,7 @@ describe("backfill", () => {
     const prev2 = closed({ closedAt: "2026-09-25T15:00:00-04:00", net: 3 });
     const g = computeGauge("day", { trades: [older, prev1, prev2, ...thisWeek], config, now: NOW });
     expect(g.label).toBe("3 this week + 2 prior");
-    expect(g.counts).toEqual({ week: 3, open: 0, prior: 2 });
+    expect(g.counts).toEqual({ recent: 3, open: 0, prior: 2 });
     expect(g.items.filter((i) => i.source === "prior").map((i) => i.trade.id)).toEqual([prev2.id, prev1.id]);
     expect(g.stats).toMatchObject({ wins: 3, losses: 2, winRate: 0.6 });
   });
@@ -73,7 +73,7 @@ describe("backfill", () => {
     const prior = batch("swing", "2026-09-18", 1, 2);
     const g = computeGauge("swing", { trades: [...prior, pos, thisWeek], config, now: NOW, quotes: { SWGA: q(11) } });
     expect(g.label).toBe("1 closed + 1 open + 1 prior");
-    expect(g.counts).toEqual({ week: 1, open: 1, prior: 1 });
+    expect(g.counts).toEqual({ recent: 1, open: 1, prior: 1 });
   });
 
   it("ignores later trades when computed for an earlier now", () => {
@@ -184,7 +184,7 @@ describe("open positions count in every week until closed", () => {
 
   it("is a closed item in the week it closes, and not open after", () => {
     const closeWeek = computeGauge("swing", { trades: [...filler, later], config, now: "2026-10-01T12:00:00-04:00" });
-    expect(closeWeek.items.find((i) => i.trade.id === later.id)?.source).toBe("week");
+    expect(closeWeek.items.find((i) => i.trade.id === later.id)?.source).toBe("recent");
     expect(isOpenAt(later, "2026-10-01T12:00:00-04:00")).toBe(false);
     const after = computeGauge("swing", { trades: [...filler, ...batch("swing", "2026-10-06", 3, 0), later], config, now: "2026-10-07T12:00:00-04:00" });
     expect(after.items.some((i) => i.trade.id === later.id)).toBe(false);
@@ -237,7 +237,7 @@ describe("week boundaries (ET)", () => {
     const fri = closed({ closedAt: "2026-10-02T21:00:00-04:00", net: 1 });
     const g = computeGauge("day", { trades: [fri], config, now: "2026-10-05T03:30:00Z" });
     expect(g.week).toEqual({ start: "2026-09-28", end: "2026-10-04" });
-    expect(g.items[0]).toMatchObject({ source: "week" });
+    expect(g.items[0]).toMatchObject({ source: "recent" });
   });
 
   it("handles the fall-back switch (Sun 2026-11-01)", () => {
@@ -245,10 +245,10 @@ describe("week boundaries (ET)", () => {
     const mondayMidnight = closed({ closedAt: "2026-11-02T00:00:00-05:00", net: -1 });
     const g = computeGauge("day", { trades: [sundayNight, mondayMidnight], config, now: "2026-11-02T04:45:00Z" });
     expect(g.week).toEqual({ start: "2026-10-26", end: "2026-11-01" });
-    expect(g.items.filter((i) => i.source === "week").map((i) => i.trade.id)).toEqual([sundayNight.id]);
+    expect(g.items.filter((i) => i.source === "recent").map((i) => i.trade.id)).toEqual([sundayNight.id]);
     const next = computeGauge("day", { trades: [sundayNight, mondayMidnight], config, now: "2026-11-02T05:00:00Z" });
     expect(next.week.start).toBe("2026-11-02");
-    expect(next.items.filter((i) => i.source === "week").map((i) => i.trade.id)).toEqual([mondayMidnight.id]);
+    expect(next.items.filter((i) => i.source === "recent").map((i) => i.trade.id)).toEqual([mondayMidnight.id]);
   });
 
   it("handles the spring-forward switch (Sun 2026-03-08)", () => {
@@ -281,6 +281,36 @@ describe("week boundaries (ET)", () => {
     expect(gaugeRules(allTime)[0]).toBe("Average = your win % over all your closed trades of that style.");
     expect(baselineSpan(allTime)).toBe("all-time");
     expect(baselineSpan(config)).toBe("90-day");
+  });
+});
+
+describe("recent window of several weeks (Q96)", () => {
+  const three = { ...config, gauge: { ...config.gauge, windowWeeks: { day: 3, swing: 3 } } };
+
+  it("takes closed trades from this week and the two before, then backfills", () => {
+    // Window weeks: 09-14 – 10-04. 09-16 is in it; 09-10 is before it.
+    const recent = batch("day", "2026-09-16", 2, 0);
+    const g = computeGauge("day", { trades: [...baseline60(), ...recent, ...batch("day", "2026-09-29", 1, 1)], config: three, now: NOW });
+    expect(g.window).toEqual({ start: "2026-09-14", end: "2026-10-04", weeks: 3 });
+    expect(g.items.filter((i) => i.source === "recent").map((i) => i.trade.id)).toEqual(expect.arrayContaining(recent.map((t) => t.id)));
+    expect(g.counts).toEqual({ recent: 4, open: 0, prior: 1 });
+    expect(g.label).toBe("4 in 3 weeks + 1 prior");
+  });
+
+  it("ends an excluded baseline before the window, so recent trades never count twice", () => {
+    const g = computeGauge("day", { trades: [...baseline60(), ...batch("day", "2026-09-16", 0, 4)], config: three, now: NOW });
+    expect(g.baseline).toMatchObject({ to: "2026-09-13", wins: 6, losses: 4 });
+  });
+
+  it("defaults to 3 weeks when config leaves windowWeeks out, and states it in the rules", () => {
+    const { windowWeeks: _, ...gauge } = config.gauge;
+    const bare = { ...config, gauge };
+    expect(DEFAULT_WINDOW_WEEKS).toBe(3);
+    expect(windowWeeksOf(bare, "day")).toBe(3);
+    expect(computeGauge("swing", { trades: [], config: bare, now: NOW }).window.start).toBe("2026-09-14");
+    expect(gaugeRules(bare)[1]).toBe("Recent = trades closed in the last 3 weeks, against your average.");
+    const mixed = { ...config, gauge: { ...config.gauge, windowWeeks: { day: 1, swing: 3 } } };
+    expect(gaugeRules(mixed)[1]).toBe("Recent = trades closed this week for day, in the last 3 weeks for swing, against your average.");
   });
 });
 

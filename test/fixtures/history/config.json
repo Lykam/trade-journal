@@ -9,6 +9,7 @@
     "baselineDays": 90,
     "excludeCurrentWeekFromBaseline": true,
     "minSample": { "day": 5, "swing": 3 },
+    "windowWeeks": { "day": 1, "swing": 1 },
     "bands": { "halfSizeBelowPts": 0, "quarterSizeBelowPts": 10 },
     "swingIncludesOpenPositions": true
   }

@@ -14,13 +14,13 @@ import { demoJournal } from "./journal";
 import { addDays, dayOfWeek, etInstant, weekStart } from "../core/calendar";
 import { BOARD_MARKETS, BOARD_WEEKS, computeBoardMarket, type CotBoard } from "../core/cot/board";
 import { cotBrake, type CotMarketSnapshot, type CotReport, type DailyBar } from "../core/cot/cot";
-import { computeGauge } from "../core/gauge/gauge";
+import { computeGauge, windowWeeksOf } from "../core/gauge/gauge";
 import { lastSessionDate } from "../core/market";
 import { assignIds, type RawFill } from "../core/normalize/ids";
 import { compareFills } from "../core/normalize/dedupe";
 import { cents, etDate, etOffset, round } from "../core/normalize/util";
 import { buildTrades } from "../core/trades/grouping";
-import type { Config, CotFile, DataBundle, Fill, Overrides, Quote, QuotesFile, RegimeFile, Trade } from "../core/types";
+import type { Config, CotFile, DataBundle, Fill, Overrides, Quote, QuotesFile, RegimeFile, Style, Trade } from "../core/types";
 import { chartSvg, svgDataUrl, type Candle, type Marker } from "./charts";
 import { Rng, seedOf } from "./prng";
 import { demoReview } from "./reviews";
@@ -510,25 +510,31 @@ function script<P extends { win: boolean | null }>(zone: P[], ideal: number, wan
 }
 
 function scriptGauges(days: string[], now: string, day: DayPlan[], swing: SwingPlan[], series: Series) {
-  const weekFirst = days.findIndex((d) => d >= weekStart(days[days.length - 1]!));
+  // First day of each style's recent window: this week and the weeks before it that count (Q96).
+  const firstOf = (style: Style) => {
+    const from = addDays(weekStart(days[days.length - 1]!), -7 * (windowWeeksOf(DEMO_CONFIG, style) - 1));
+    return days.findIndex((d) => d >= from);
+  };
+  const dayFirst = firstOf("day");
+  const swingFirst = firstOf("swing");
   const shuffle = <T>(xs: T[], key: string) => {
     const r = new Rng(seedOf(DEMO_SEED, key));
     return xs.map((x) => ({ x, k: r.next() })).sort((a, b) => a.k - b.k).map((o) => o.x);
   };
 
-  // Day: this week's day trades plus the 8 latest before it (the backfill), aiming at ½ size.
+  // Day: the window's day trades plus the 8 latest before it (the backfill), aiming at ½ size.
   const closedDay = day.filter((p) => !p.overnight).sort((a, b) => a.i - b.i || a.exitMin - b.exitMin);
-  const thisWeek = closedDay.filter((p) => p.i >= weekFirst);
-  // This week's trades first, so breakevens change the window's denominator rather than the backfill's.
-  const dayZone = [...shuffle(thisWeek, "zone-day"), ...shuffle(closedDay.filter((p) => p.i < weekFirst).slice(-8), "zone-day-prior")];
+  const recent = closedDay.filter((p) => p.i >= dayFirst);
+  // The window's trades first, so breakevens change the window's denominator rather than the backfill's.
+  const dayZone = [...shuffle(recent, "zone-day"), ...shuffle(closedDay.filter((p) => p.i < dayFirst).slice(-8), "zone-day-prior")];
   script(dayZone, 0.5, ["half", "quarter"], 2, () => {
     const { trades } = grouped(webullFills(days, day, true));
     return computeGauge("day", { trades, config: DEMO_CONFIG, now }).state;
   });
 
-  // Swing: closed this week, open now, and the 4 latest closed before the week, aiming at Full size.
+  // Swing: closed in the window, open now, and the 4 latest closed before it, aiming at Full size.
   const swingZone = shuffle(
-    [...swing.filter((p) => p.end === null || p.end >= weekFirst), ...swing.filter((p) => p.end !== null && p.end < weekFirst).slice(-4)],
+    [...swing.filter((p) => p.end === null || p.end >= swingFirst), ...swing.filter((p) => p.end !== null && p.end < swingFirst).slice(-4)],
     "zone-swing",
   );
   script(swingZone, 0.65, ["full"], 0, () => {

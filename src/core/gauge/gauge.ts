@@ -7,6 +7,12 @@ import type { Config, Quote, Style, Trade, TradeResult } from "../types";
 /** Baselines with fewer decisive trades than this get a low-confidence note (SPEC §5.3). */
 export const LOW_CONFIDENCE_BELOW = 20;
 export const SPARKLINE_WEEKS = 8;
+/** Weeks of closed trades in the window when config leaves `windowWeeks` out (Q96). */
+export const DEFAULT_WINDOW_WEEKS = 3;
+
+/** How many weeks, this one included, count as recent for a style (Q96). */
+export const windowWeeksOf = (config: Config, style: Style): number =>
+  Math.max(1, Math.floor(config.gauge.windowWeeks?.[style] ?? DEFAULT_WINDOW_WEEKS));
 
 export type SizeState = "full" | "half" | "quarter";
 
@@ -24,8 +30,8 @@ export interface QuoteStatus extends Quote {
 
 export interface WindowItem {
   trade: Trade;
-  /** "week" = closed this week, "open" = open swing position marked to market, "prior" = backfill. */
-  source: "week" | "open" | "prior";
+  /** "recent" = closed in the window's weeks, "open" = open swing position marked to market, "prior" = backfill. */
+  source: "recent" | "open" | "prior";
   /** Score: realized net P&L, or realized + unrealized for open positions. */
   pnl: number;
   result: TradeResult;
@@ -75,9 +81,11 @@ export interface Gauge {
   style: Style;
   now: string;
   week: { start: string; end: string };
+  /** The recent weeks the window takes closed trades from: `weeks` weeks ending with this one (Q96). */
+  window: { start: string; end: string; weeks: number };
   items: WindowItem[];
-  counts: { week: number; open: number; prior: number };
-  /** e.g. "3 this week + 2 prior" or "2 closed + 3 open". */
+  counts: { recent: number; open: number; prior: number };
+  /** e.g. "3 this week + 2 prior", "9 in 3 weeks" or "2 closed + 3 open". */
   label: string;
   stats: WindowStats;
   baseline: Baseline;
@@ -216,12 +224,14 @@ export function computeGauge(style: Style, input: GaugeInput): Gauge {
   const closed = mine.filter((t) => closedBy(t, now));
   const closedOn = (t: Trade) => etDate(t.closedAt!);
 
-  const closedItem = (t: Trade, source: "week" | "prior"): WindowItem => ({
+  const closedItem = (t: Trade, source: "recent" | "prior"): WindowItem => ({
     trade: t, source, pnl: t.netPnl, result: t.result!, realized: t.netPnl, unrealized: 0,
   });
 
-  // 1. Closed this week.
-  const items: WindowItem[] = closed.filter((t) => closedOn(t) >= start && closedOn(t) <= end).map((t) => closedItem(t, "week"));
+  // 1. Closed in the recent weeks: this week and the windowWeeks − 1 before it (Q96).
+  const weeks = windowWeeksOf(config, style);
+  const from = addDays(start, -7 * (weeks - 1));
+  const items: WindowItem[] = closed.filter((t) => closedOn(t) >= from && closedOn(t) <= end).map((t) => closedItem(t, "recent"));
 
   // 2. Swing: every position open at `now`, marked to market.
   const unpriced: Trade[] = [];
@@ -247,23 +257,23 @@ export function computeGauge(style: Style, input: GaugeInput): Gauge {
   //    minSample decisive (W/L) trades. Breakevens don't count toward the minimum.
   const min = g.minSample[style];
   let have = items.filter((i) => decisive(i.result)).length;
-  for (const t of byCloseDesc(closed.filter((t) => closedOn(t) < start))) {
+  for (const t of byCloseDesc(closed.filter((t) => closedOn(t) < from))) {
     if (have >= min) break;
     items.push(closedItem(t, "prior"));
     if (decisive(t.result)) have++;
   }
 
   const count = (s: WindowItem["source"]) => items.filter((i) => i.source === s && decisive(i.result)).length;
-  const counts = { week: count("week"), open: count("open"), prior: count("prior") };
+  const counts = { recent: count("recent"), open: count("open"), prior: count("prior") };
   const parts =
     style === "swing" && g.swingIncludesOpenPositions
-      ? [`${counts.week} closed`, `${counts.open} open`]
-      : [`${counts.week} this week`];
+      ? [`${counts.recent} closed`, `${counts.open} open`]
+      : [`${counts.recent} ${weeks === 1 ? "this week" : `in ${weeks} weeks`}`];
   if (counts.prior) parts.push(`${counts.prior} prior`);
 
   // Baseline: closed trades in the baselineDays up to today (or, with
-  // excludeCurrentWeekFromBaseline, before this week; Q73). baselineDays null = all time (Q74).
-  const baseTo = g.excludeCurrentWeekFromBaseline ? addDays(start, -1) : today;
+  // excludeCurrentWeekFromBaseline, before the window's weeks; Q73, Q96). baselineDays null = all time (Q74).
+  const baseTo = g.excludeCurrentWeekFromBaseline ? addDays(from, -1) : today;
   const firstClose = closed.reduce((m, t) => (closedOn(t) < m ? closedOn(t) : m), baseTo);
   const baseFrom = g.baselineDays === null ? firstClose : addDays(baseTo, -(g.baselineDays - 1));
   const base = winRateOf(closed.filter((t) => closedOn(t) >= baseFrom && closedOn(t) <= baseTo));
@@ -288,13 +298,13 @@ export function computeGauge(style: Style, input: GaugeInput): Gauge {
   }
 
   return {
-    style, now, week: { start, end }, items, counts, label: parts.join(" + "), stats, baseline, delta, state, message,
+    style, now, week: { start, end }, window: { start: from, end, weeks }, items, counts, label: parts.join(" + "), stats, baseline, delta, state, message,
     unpriced, stale, pricesAsOf, sparkline,
   };
 }
 
 /**
- * How many more wins this week bring the gauge back to full size, all else equal (#15):
+ * How many more wins in the window bring the gauge back to full size, all else equal (#15):
  * each win joins the window and, while backfill is padding it, pushes the oldest prior
  * trade out. Null when already at full size, without a baseline, or out of reach (> 50).
  */
@@ -328,13 +338,20 @@ export function gaugeRules(config: Config): string[] {
   const g = config.gauge;
   const below = (pts: number) => (pts === 0 ? "below your average" : `${pts}+ points below it`);
   const span = g.baselineDays === null ? "all your closed trades of that style" : `the last ${g.baselineDays} days`;
+  const day = windowWeeksOf(config, "day");
+  const swing = windowWeeksOf(config, "swing");
+  const recent = day === swing ? windowText(day) : `${windowText(day)} for day, ${windowText(swing)} for swing`;
   return [
-    `Average = your win % over ${span}${g.excludeCurrentWeekFromBaseline ? ", this week excluded" : ""}.`,
+    `Average = your win % over ${span}${g.excludeCurrentWeekFromBaseline ? `, ${day === 1 && swing === 1 ? "this week" : "the recent weeks"} excluded` : ""}.`,
+    `Recent = trades closed ${recent}, against your average.`,
     `Half size ${below(g.bands.halfSizeBelowPts)}; quarter size ${below(g.bands.quarterSizeBelowPts)}.`,
-    `Needs ${g.minSample.day} day / ${g.minSample.swing} swing trades this week; earlier trades fill in until then.`,
+    `Needs ${g.minSample.day} day / ${g.minSample.swing} swing recent trades; earlier trades fill in until then.`,
     ...(g.swingIncludesOpenPositions ? ["Swing counts open positions at the last price."] : []),
   ];
 }
+
+/** "this week" or "in the last 3 weeks". */
+const windowText = (weeks: number) => (weeks === 1 ? "this week" : `in the last ${weeks} weeks`);
 
 export function computeGauges(input: GaugeInput): Record<Style, Gauge> {
   return { day: computeGauge("day", input), swing: computeGauge("swing", input) };

@@ -4,7 +4,7 @@
 
 A personal, Tradervue-style trading journal for a day account and a swing
 account. Its centerpiece is a pair of weekly "temperature gauges" that compare
-this week's win rate with the 90-day average and say whether to trade at full,
+the last 3 weeks' win rate with your average and say whether to trade at full,
 ½ or ¼ size.
 
 **[Live demo →](https://lykam.github.io/trade-journal/demo/)** (synthetic data,
