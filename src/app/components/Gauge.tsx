@@ -84,10 +84,13 @@ function Sparkline({ g }: { g: GaugeData }) {
   );
 }
 
-/** "11 CLOSED THIS WEEK" / "1 CLOSED, 6 OPEN", plus backfill: what the window holds, in decisive trades. */
+/** "THIS WEEK" / "IN 3 WEEKS": the recent weeks the window takes closed trades from (Q96). */
+const span = (g: GaugeData) => (g.window.weeks === 1 ? "THIS WEEK" : `IN ${g.window.weeks} WEEKS`);
+
+/** "11 CLOSED IN 3 WEEKS" / "1 CLOSED IN 3 WEEKS, 6 OPEN", plus backfill: what the window holds, in decisive trades. */
 function windowText(g: GaugeData, swingOpen: boolean): string {
   const c = g.counts;
-  const parts = swingOpen ? [`${c.week} CLOSED`, `${c.open} OPEN`] : [`${c.week} CLOSED THIS WEEK`];
+  const parts = [`${c.recent} CLOSED ${span(g)}`, ...(swingOpen ? [`${c.open} OPEN`] : [])];
   if (c.prior) parts.push(`${c.prior} EARLIER`);
   return parts.join(", ");
 }
@@ -115,7 +118,7 @@ export function GaugeCard({ g, config, cot }: { g: GaugeData; config: Config; co
         </div>
         <div className="text-2">{g.message}</div>
         {target && (
-          <div className="muted" title="Wins needed this week to get back to your average">
+          <div className="muted" title="More wins needed in the window to get back to your average">
             FULL SIZE AT <b className="text-1">{wl(target.w, target.l)}</b> (+{target.wins} WIN{target.wins === 1 ? "" : "S"})
           </div>
         )}
@@ -141,8 +144,8 @@ export function GaugeCard({ g, config, cot }: { g: GaugeData; config: Config; co
           </div>
           <div className="notes">
             {g.counts.prior > 0 && (
-              <span className="dim" title={`The latest earlier trades count until this week has ${min}`}>
-                {g.counts.prior} EARLIER TRADE{g.counts.prior === 1 ? "" : "S"} COUNT UNTIL THIS WEEK HAS {min}
+              <span className="dim" title={`The latest earlier trades count until the window has ${min} recent trades`}>
+                {g.counts.prior} EARLIER TRADE{g.counts.prior === 1 ? "" : "S"} COUNT UNTIL {g.window.weeks === 1 ? "THIS WEEK HAS" : `THE LAST ${g.window.weeks} WEEKS HAVE`} {min}
               </span>
             )}
             {swingOpen && g.counts.open > 0 && <span className="dim">OPEN POSITIONS AT LAST PRICE</span>}

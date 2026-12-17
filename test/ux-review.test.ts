@@ -134,7 +134,7 @@ describe("#15 dashboard", () => {
     // Monday before any trade: the window is the 5 latest earlier trades, newest first L L L W W (40%).
     const trades = [...batch("day", "2026-09-15", 4, 1), ...batch("day", "2026-09-22", 2, 3)];
     const g = computeGauge("day", { trades, config, now: "2026-09-28T08:00:00-04:00" });
-    expect(g.counts).toEqual({ week: 0, open: 0, prior: 5 });
+    expect(g.counts).toEqual({ recent: 0, open: 0, prior: 5 });
     expect(g.baseline.winRate).toBe(0.6);
     // 1 win + L L L W = 2W 3L; 2 wins + L L L = 2W 3L; 3 wins + L L = 3W 2L = 60%.
     expect(winsToFull(g, config)).toEqual({ wins: 3, w: 3, l: 2 });
@@ -230,8 +230,9 @@ describe("#23 import and settings", () => {
   it("states the gauge rules from config", () => {
     expect(gaugeRules(config)).toEqual([
       "Average = your win % over the last 90 days, this week excluded.",
+      "Recent = trades closed this week, against your average.",
       "Half size below your average; quarter size 10+ points below it.",
-      "Needs 5 day / 3 swing trades this week; earlier trades fill in until then.",
+      "Needs 5 day / 3 swing recent trades; earlier trades fill in until then.",
       "Swing counts open positions at the last price.",
     ]);
   });

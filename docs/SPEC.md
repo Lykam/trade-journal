@@ -18,7 +18,7 @@ hosts the site on GitHub Pages, with all data encrypted.
    (or a CLI) import it from `~/Downloads`. Both paths must produce identical
    results.
 3. **Weekly temperature gauges**, one for day trades and one for swing trades.
-   Each compares this week's win rate with your all-time win rate for that style and
+   Each compares your recent win rate (the last 3 weeks) with your all-time win rate for that style and
    tells you whether to trade at **full, ½, or ¼ size**. The swing gauge also
    counts open positions at their current price.
 4. **A journal like Tradervue:** a trade list, trade detail, P&L calendar,
@@ -242,8 +242,9 @@ grouping can ignore it and read `fills/`.
   "styleByAccount": { "schwab-main": "swing", "webull": "day" },  // intent default; override per trade
   "gauge": {
     "baselineDays": null,  // null = all time (Q74); a number = that many days
-    "excludeCurrentWeekFromBaseline": false,  // true = the 90 days before this week (Q73)
+    "excludeCurrentWeekFromBaseline": false,  // true = the 90 days before the recent weeks (Q73, Q96)
     "minSample": { "day": 5, "swing": 3 },
+    "windowWeeks": { "day": 3, "swing": 3 },  // optional; weeks that count as recent, this one included; missing = 3 each (Q96)
     "bands": { "halfSizeBelowPts": 0, "quarterSizeBelowPts": 10 },
     "swingIncludesOpenPositions": true
   },
@@ -693,18 +694,20 @@ flat-to-flat round trip), never an idea.
 ### 5.1 Day gauge inputs
 
 - **Window:** closed, non-excluded day trades whose `closedAt`
-  falls in the current week (Mon–Sun, ET).
+  falls in the **recent weeks**: the current week (Mon–Sun, ET) and the
+  `windowWeeks.day − 1` weeks before it, 3 weeks in all by default (Q96).
 - **Backfill:** if the window has fewer than 5 decisive (win or loss) trades,
   it is padded with the most recent earlier day trades. Breakevens are shown
   but don't count toward the 5 (Q20). The gauge shows a label such as
-  "3 this week + 2 prior".
+  "3 in 3 weeks + 2 prior" ("3 this week + 2 prior" with a 1-week window).
 
 ### 5.2 Swing gauge inputs
 
 The window combines realized and unrealized results:
 
-1. **Closed this week:** non-excluded swing trades whose
-   `closedAt` falls in the current week. They are scored on realized net P&L.
+1. **Closed in the recent weeks:** non-excluded swing trades whose
+   `closedAt` falls in the current week or the `windowWeeks.swing − 1` weeks
+   before it (3 weeks in all by default, Q96). They are scored on realized net P&L.
 2. **All currently open swing positions,** whenever they were opened. Each one
    is **marked to market** with the latest quote from §5.4 for the symbol
    actually held (HXQY, not 999990.KS):
@@ -731,8 +734,8 @@ MZRT +$10 (W). The window is 3W / 2L = 60%.
 - **Baseline:** win rate of **all** that style's **closed** trades through
   today, this week's included (Q74: `baselineDays: null`). A number instead
   limits it to that many days back (Q73 used a rolling 90), and
-  `excludeCurrentWeekFromBaseline: true` ends it before the current week
-  instead of today (the original rule, Q13). Open positions never enter the
+  `excludeCurrentWeekFromBaseline: true` ends it before the recent weeks
+  (the current week alone with a 1-week window) instead of today (the original rule, Q13). Open positions never enter the
   baseline. If the baseline has fewer than 20 trades, a "thin average"
   note is shown.
 - Let `Δ = windowWinRate − baselineWinRate` (percentage points):
@@ -820,14 +823,15 @@ fully static.
   sentences spell out "half size" / "quarter size", since ½ reads as % at
   body size in JetBrains Mono).
 - Under it: the gap (`−4.3 PTS VS AVG`), what the window holds
-  (`11 CLOSED THIS WEEK`, `1 CLOSED, 6 OPEN`, `+ 4 EARLIER` when backfilled),
+  (`11 CLOSED IN 3 WEEKS`, `1 CLOSED IN 3 WEEKS, 6 OPEN`, `4 EARLIER` when
+  backfilled; `THIS WEEK` with a 1-week window),
   and, below full size, the wins that would get back to it, all else equal:
   `FULL SIZE AT 8W 5L (+2 WINS)` (`winsToFull`; each added win pushes the
   oldest backfilled trade out, Q55).
 - Window stats: W/L count as `6W 5L` (swing: `CLOSED 1W 0L · OPEN 4W 2L`),
   realized and unrealized P&L, avg win / avg loss, profit factor, and
   expectancy per trade, all spelled out. Notes say when earlier trades fill
-  in the window (`4 EARLIER TRADES COUNT UNTIL THIS WEEK HAS 5`) and that
+  in the window (`4 EARLIER TRADES COUNT UNTIL THE LAST 3 WEEKS HAVE 5`) and that
   open positions count at the last price.
 - At phone width the gauge is compact: a small dial beside the call, with the
   stats behind a **STATS** toggle.
@@ -2277,6 +2281,7 @@ the commit leaves the private repo.
 | Q92 | Monthly review | Same request: a monthly page of P&L by play, grade, style, mood and error, review coverage, and four questions, in `Journal/Monthly/` (§6.7i). |
 | Q93 | Setup type and invalidation | Owner request 2026-12-06, from SMB Capital's "cut your losses short" video (https://www.youtube.com/watch?v=5risiDoc0Xw): before any entry, name the trade type (break, curl or turn) and the price behavior that proves it wrong, since each type has its own stop. Added to every trade review, QUICK and FULL, and to the playbook-review skill (§6.7i). Named Setup Type because Trade Type already means DAY / SWING. |
 | Q95 | Opens in the day list | Owner request 2026-12-11: a calendar day's list should show the stocks opened that day, not only the ones that booked (closed or trimmed). With `booked=1` the Trades filter also matches trades **opened** in the range. A row opened there that booked nothing there shows `OPENED` in the P&L column (whole trade in the title), adds 0 to the booked total and stays out of the win/loss count, whose result belongs to the day it booked; the trades tile notes `n ENTERED ONLY`. The calendar cell's P&L and count are unchanged (booked only). (2026-12-11) |
+| Q96 | Three-week recent window | Owner request 2026-12-15: "buffer this more", with the past 3 weeks counting as recent performance instead of only this week. Both gauges now take closed trades from the current week and the 2 before it (`gauge.windowWeeks`, optional in config.json, missing = 3 for day and swing; 1 brings back the one-week window). Backfill, open swing positions, bands and the baseline rule are unchanged. With `excludeCurrentWeekFromBaseline: true` the baseline ends before the whole window rather than before this week. The sparkline stays weekly. The full-size target counts wins added anywhere in the window. The demo scripts its window the same way. (2026-12-15) |
 | Q97 | Setup grades and play examples | Owner request 2026-12-16: grade the setup of each swing idea (not sizing or execution) by how that setup did in the liquid leaders of Vantage's Historical moves list, judged on reaching the first sale into strength (3-5 days, sooner with the VIX over 20 or 25), with a plus when the trailed rest kept paying; always on the underlying, never the ETF; stop from the thesis, the review or the entry day's low (the underlying's high for an inverse ETF). Vantage computes and pushes `derived/grades.json` and grade charts (Vantage SPEC §73); this app shows a grade card and setup chart on Trade detail, a grade column and filter, a Setups report, and on each play an Examples section where several pasted images commit at once, plus the play's graded trades (§6.7k). (Q96 is taken by the three-week gauge window branch.) |
   desktop and 390 px width; the owner checks the real site after the merge.
   #24's features are listed in §11, not built.
