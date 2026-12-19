@@ -563,36 +563,6 @@ pre.report { margin: 0; padding: 10px 14px; font-size: 11px; overflow: auto; max
 .panel-pad { padding: 10px 14px 0; }
 table.grid tr.selected { background: var(--inset); }
 table.grid tr.sub td { border-top-color: var(--rule-faint); }
-/* Lookups groups several ETFs under one underlying: shade alternating groups so rows
-   sharing an underlying read as one block. The near-black --inset tone used elsewhere for
-   hover/selected states was too close to --panel to read as banding, so this uses a visible
-   amber tint instead (and raises the row divider to --border-strong so bands stay readable
-   next to each other at a glance, not just on close inspection). */
-table.grid.lookups tr.band td { background: rgba(245, 165, 36, 0.1); }
-table.grid.lookups tbody tr { border-top-color: var(--border-strong); }
-table.grid.lookups .pick { width: 1%; padding-right: 0; }
-table.grid.lookups tr.removing td { text-decoration: line-through; color: var(--muted); }
-table.grid.lookups tr.removing td.pick { text-decoration: none; }
-.lookups-edit { margin-bottom: 12px; }
-.lookups-edit .panel-head { align-items: center; }
-.lk-body { display: flex; flex-direction: column; gap: 16px; padding: 14px 16px 16px; }
-.lk-group { display: flex; flex-direction: column; gap: 8px; }
-.lk-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.lk-pills .pill { gap: 6px; padding: 3px 8px 3px 12px; font-size: 11px; }
-.lk-pills .lk-x { opacity: 0.7; font-size: 13px; line-height: 1; }
-.lk-pills .pill:hover:not(:disabled) .lk-x { opacity: 1; }
-.lk-grid { display: flex; flex-direction: column; gap: 6px; }
-.lk-row { display: grid; grid-template-columns: 7em 7em 4.5em minmax(8em, 16em) auto; gap: 8px; align-items: center; }
-.lk-row .input { width: 100%; min-width: 0; box-sizing: border-box; }
-.lk-head span { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); }
-.lk-note { grid-column: 1 / -1; }
-.lk-actions { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
-.lk-foot { padding: 10px 14px 12px; }
-@media (max-width: 560px) {
-  .lk-row { grid-template-columns: 1fr 1fr 4em auto; }
-  .lk-row > :nth-child(4) { grid-column: 1 / 4; grid-row: 2; }
-  .lk-head { display: none; }
-}
 @media (max-width: 640px) {
   /* Side-by-side stat columns wrap instead of pushing B off screen. */
   table.grid.cols td { white-space: normal; overflow-wrap: break-word; }
@@ -612,8 +582,6 @@ table.grid.lookups tr.removing td.pick { text-decoration: none; }
 .text-2 { color: var(--text-2); }
 .spaced { letter-spacing: 0.08em; }
 
-/* ---- Share calculator */
-.calc-shares { margin: 0 0 8px; font-size: 24px; font-weight: 700; color: var(--accent); }
 a.sym.big { font-size: 15px; }
 table.open-quick { min-width: 1040px; }
 .acct-line { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; padding: 8px 14px; border-bottom: 1px solid var(--border); }
@@ -780,17 +748,3 @@ table.grid td.wrap-cell { white-space: normal; min-width: 140px; }
 /* COT chart side labels (LONG above zero, SHORT below). */
 .cot-side { letter-spacing: 0.12em; pointer-events: none; }
 
-/* MOVERS (Q85) */
-.movers-filter .pillgroup .label { min-width: 9ch; }
-button.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--text); cursor: pointer; }
-button.linklike.sym { font-weight: 700; }
-button.linklike:hover, button.linklike:focus-visible { color: var(--accent); text-decoration: underline; }
-.movers-table tr.week-first td { border-top: 1px solid var(--border); }
-.movers-table a.chip { text-decoration: none; }
-.mover-note-cell { max-width: 28ch; }
-button.mover-note { display: block; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: 400; color: var(--muted); }
-.mover-note-row td { background: var(--panel-2, transparent); }
-.mover-note-edit { display: flex; flex-direction: column; gap: 6px; max-width: 640px; padding: 4px 0; }
-.mover-note-edit textarea { width: 100%; resize: vertical; }
-@media (max-width: 640px) { .mover-note-cell, button.mover-note { max-width: 16ch; } }
-.chart-foot { padding: 6px 14px 10px; }

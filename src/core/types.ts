@@ -1,8 +1,6 @@
 // Shared data types for the trade-history contract (docs/SPEC.md §3).
 import type { CotBoard } from "./cot/board.ts";
 import type { CotSnapshot } from "./cot/cot.ts";
-import type { MoversFile } from "./movers/movers.ts";
-import type { MoverNotesFile } from "./movers/notes.ts";
 import type { RegimeSnapshot } from "./regime/regime.ts";
 
 export type Broker = "schwab" | "webull";
@@ -199,20 +197,6 @@ export interface SayingsFile {
   sayings: Saying[];
 }
 
-/** One single-stock inverse ETF on the LOOKUPS page (SPEC §3.7, Q80, Q82). */
-export interface InverseEtfInfo {
-  underlying: string;
-  leverage: number;
-  issuer: string;
-}
-
-/** lookups.json in trade-history: the LOOKUPS page's table, edited in the app. */
-export interface LookupsFile {
-  schemaVersion: 1;
-  /** ETF symbol → what it tracks. */
-  inverseEtfs: Record<string, InverseEtfInfo>;
-}
-
 /** One price for a held symbol (SPEC §5.4). */
 export interface Quote {
   price: number;
@@ -296,12 +280,6 @@ export interface DataBundle {
   playbook: PlaybookData | null;
   /** The QUOTES page (sayings.json); absent in bundles built before it existed. */
   sayings?: SayingsFile;
-  /** The LOOKUPS page (lookups.json); null/absent until first committed, when the page starts from the built-in list. */
-  lookups?: LookupsFile | null;
-  /** The MOVERS page (movers.json, Q85): written weekly by `npm run movers`; null/absent until first published. */
-  movers?: MoversFile | null;
-  /** Notes on MOVERS rows (mover-notes.json, Q86), edited on the page; null/absent until the first note. */
-  moverNotes?: MoverNotesFile | null;
   /** Production only: Playbook image path → its encrypted file name in img/ (an HMAC, Q34). Absent in dev. */
   imageFiles?: Record<string, string>;
   loadedAt: string;

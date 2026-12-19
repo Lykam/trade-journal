@@ -6,8 +6,7 @@
 // daily candles on a wider one regardless of what's requested here.
 import { useEffect, useRef } from "react";
 
-/** `interval`: "5" (5-minute, Trade detail) or "D" (daily, the MOVERS page). */
-export function TradingViewChart({ symbol, range, height = 440, interval = "5" }: { symbol: string; range: string; height?: number; interval?: string }) {
+export function TradingViewChart({ symbol, range, height = 440 }: { symbol: string; range: string; height?: number }) {
   const hostRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const host = hostRef.current;
@@ -30,7 +29,7 @@ export function TradingViewChart({ symbol, range, height = 440, interval = "5" }
     script.text = JSON.stringify({
       autosize: true,
       symbol,
-      interval,
+      interval: "5",
       range,
       timezone: "America/New_York",
       theme: "dark",
@@ -46,6 +45,6 @@ export function TradingViewChart({ symbol, range, height = 440, interval = "5" }
     container.appendChild(widget);
     container.appendChild(script);
     host.appendChild(container);
-  }, [symbol, range, interval]);
+  }, [symbol, range]);
   return <div ref={hostRef} style={{ height, width: "100%" }} />;
 }
