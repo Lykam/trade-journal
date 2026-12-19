@@ -8,7 +8,6 @@ import type { Broker, DataBundle } from "../core/types";
 import { appNow, useBundle, useRoute } from "./data";
 import { DOW, stamp } from "./format";
 import { lock } from "./vault";
-import { CalculatorPage } from "./pages/CalculatorPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { CotPage } from "./pages/CotPage";
 import { DeployBanner } from "./components/DeployBanner";
@@ -20,8 +19,6 @@ import { PlayPage, PlaysPage } from "./pages/PlaysPage";
 import { ImportPage } from "./pages/ImportPage";
 import { JournalPage, ReviewPage } from "./pages/JournalPage";
 import { LockScreen } from "./pages/LockScreen";
-import { LookupsPage } from "./pages/LookupsPage";
-import { MoversPage } from "./pages/MoversPage";
 import { OpenPage } from "./pages/OpenPage";
 import { QuotesPage } from "./pages/QuotesPage";
 import { ReportsPage } from "./pages/ReportsPage";
@@ -40,11 +37,8 @@ const NAV = [
   { path: "/errors", label: "ERRORS" },
   { path: "/plays", label: "PLAYS" },
   { path: "/library", label: "LIBRARY" },
-  { path: "/movers", label: "MOVERS" },
   { path: "/quotes", label: "QUOTES" },
-  { path: "/lookups", label: "LOOKUPS" },
   { path: "/cot", label: "COT" },
-  { path: "/calc", label: "CALC" },
   { path: "/settings", label: "SETTINGS" },
 ];
 
@@ -91,14 +85,11 @@ export function App() {
   const pinned = new URLSearchParams(window.location.search).has("now");
 
   // The encrypted site shows nothing but the passphrase screen until unlocked (the demo never
-  // locks), except the calculator: it needs no trade data, so it stays reachable for quick access
-  // (e.g. a phone home-screen shortcut) without unlocking first. LOOKUPS reads trade-history's
-  // lookups.json (Q82), so it unlocks like the rest.
-  if (load.status === "locked" && path !== "/calc") return __TJ_DEMO__ ? null : <LockScreen notice={load.notice} unlock={load.unlock} />;
+  // locks).
+  if (load.status === "locked") return __TJ_DEMO__ ? null : <LockScreen notice={load.notice} unlock={load.unlock} />;
 
   let page: React.ReactNode;
-  if (path === "/calc") page = <CalculatorPage cot={load.status === "ready" ? load.data.cot : null} />;
-  else if (load.status === "loading") page = <div className="center-msg">LOADING…</div>;
+  if (load.status === "loading") page = <div className="center-msg">LOADING…</div>;
   else if (load.status === "error")
     page = (
       <div className="center-msg">
@@ -106,7 +97,6 @@ export function App() {
         <pre>{load.message}</pre>
       </div>
     );
-  else if (load.status === "locked") page = null; // unreachable here: excluded by the guard above except for /calc, handled already
   else {
     // `load.status` is narrowed to "ready" by the branches above, so `data` is always there.
     const { data } = load;
@@ -128,9 +118,7 @@ export function App() {
     else if (path === "/routines") page = <PlaysPage key={path} data={data} kind="routines" />;
     else if (path.startsWith("/routines/")) page = <PlayPage key={path} data={data} slug={decodeURIComponent(path.slice(10))} kind="routines" />;
     else if (path.startsWith("/library-routines/")) page = <PlayPage key={path} data={data} slug={decodeURIComponent(path.slice(18))} kind="library-routines" />;
-    else if (path === "/movers") page = <MoversPage data={data} params={params} />;
     else if (path === "/quotes") page = <QuotesPage data={data} />;
-    else if (path === "/lookups") page = <LookupsPage data={data} />;
     else if (path === "/cot") page = <CotPage data={data} params={params} />;
     else if (path === "/reports") page = <ReportsPage journal={journal!} view={view} params={params} />;
     else if (path === "/settings") page = <SettingsPage data={data} />;

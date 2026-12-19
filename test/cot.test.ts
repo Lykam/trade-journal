@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type CotProvider, runFetchCot } from "../build/fetch-cot";
 import { addDays } from "../src/core/calendar";
-import { clampBrake, computeSizing } from "../src/core/calc/sizing";
 import {
   COT_BRAKE,
   COT_MARKETS,
@@ -179,23 +178,6 @@ describe("cotBrake", () => {
 
   it("leaves stale markets out", () => {
     expect(cotBrake([m("NQ", 95, true)]).long.multiplier).toBe(1);
-  });
-});
-
-describe("computeSizing with the COT brake", () => {
-  const input = { entry: 10, stop: 9, account: 10_000, riskPct: 0.01, capPct: 0.5 };
-
-  it("applies the brake after turnover and reports both steps", () => {
-    const r = computeSizing({ ...input, cotMultiplier: 0.5 });
-    expect(r.sharesBeforeCot).toBe(100);
-    expect(r.cotMultiplier).toBe(0.5);
-    expect(r.shares).toBe(50);
-    expect(r.actualRisk).toBe(50);
-  });
-
-  it("never sizes up", () => {
-    expect(computeSizing({ ...input, cotMultiplier: 2 }).shares).toBe(100);
-    expect([clampBrake(), clampBrake(0), clampBrake(-1), clampBrake(1.5), clampBrake(0.5)]).toEqual([1, 1, 1, 1, 0.5]);
   });
 });
 

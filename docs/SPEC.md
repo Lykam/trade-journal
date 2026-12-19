@@ -401,10 +401,10 @@ Optional: a repo without it has no quotes.
 
 ### 3.7 `lookups.json`: inverse ETF lookups (Q82)
 
-The LOOKUPS page's table (§6.7c) of single-stock inverse ETFs, edited in the
-app. Optional: until it exists, the page starts from the built-in list in the
-app repo (`src/core/lookups/inverse-etfs-starter.json`), and the first commit
-from the page writes the whole table here.
+A table of single-stock inverse ETFs. The LOOKUPS page that edited it was
+removed (Q98), and the app no longer reads the file. It stays in trade-history
+because **Vantage reads it** (trade arrows on charts), so don't delete it; edit
+it by hand.
 
 ```json
 {
@@ -925,8 +925,7 @@ large specs 2026-11-17 to align with his explanation.) Like §5.6 it needs no ke
   **shorts, which are inverse ETFs,** are halved while any is in the **buy
   zone**. Stale markets are left out. Day trades (long only) are not braked:
   COT is weekly, a swing-horizon input. The brake shows as a line on the swing
-  gauge card (the reason on hover; the COT card spells it out) and applies in the share calculator (DAY / SWING LONG / SWING
-  SHORT selector), after the turnover multiplier. It is kept out of the swing
+  gauge card (the reason on hover; the COT card spells it out). It is kept out of the swing
   gauge's own full/½/¼ call, which stays about the trader's results only.
 - **Backtest (2006–2026, the full rules above, by group ranked):**
 
@@ -1046,8 +1045,7 @@ candlestick charts in v1 (see §11).
   - **Green `#22c55e` gains / red `#ef4444` losses.** Yellow `#facc15` is used
     only for the "½ size" state.
   - **Top navigation bar** instead of a sidebar: DASH · OPEN · CAL · TRADES ·
-    REPORTS · JOURNAL · ERRORS · PLAYS · LIBRARY · MOVERS · QUOTES · LOOKUPS · COT · CALC ·
-    SETTINGS, with IMPORT and LOCK on the right. Beside
+    REPORTS · JOURNAL · ERRORS · PLAYS · LIBRARY · QUOTES · COT · SETTINGS, with IMPORT and LOCK on the right. Beside
     them, the data stamps: `PRICES FRI 10-02 16:00 ET · WEBULL 10-02 ·
     SCHWAB 10-02`, the last import per broker turning amber with `!` when it
     is older than the latest closed session (Q55). Webull counts an import at
@@ -1752,82 +1750,6 @@ an example or two per demo play.
 **Logging:** `[grades]` console lines on load (ideas graded, rules version,
 missing chart files) and on the Examples commit (images, bytes, commit).
 
-### 6.7f Movers (Q85)
-
-A research list of the market's biggest weekly moves, for studying how they
-behave (long or short). Public market data, not the owner's trades.
-
-- **Rule** (`src/core/movers/movers.ts`, `DEFAULT_CRITERIA`): a US common stock
-  or ADR (delisted names included; ETFs, warrants, units excluded) qualifies
-  for a week (Monday to its last market day) when
-  - it moved **50%+ either way**, measured from the prior week's last close:
-    on the Friday close (`basis: close`), or only at the week's high or low
-    (`basis: intraweek`, it faded by Friday);
-  - its **average daily dollar volume** (Σ v × vw ÷ days) was **$100M+** over
-    that week *or* the trailing 21 market days ("30d");
-  - its **price** (actual traded, not split-adjusted) was **over $5** at the
-    start or the end of the week.
-  Splits inside the week are adjusted so they aren't fake moves; bankruptcy
-  re-listings and unrecorded reverse splits can still slip through (e.g. WOLF
-  2025-10-03), so rows over ~1,000% deserve a check.
-- **Data**: `npm run movers` (`build/fetch-movers.ts`) reads Massive (formerly
-  Polygon.io; key in `MASSIVE_API_KEY` or `POLYGON_API_KEY`): grouped daily bars
-  (one call per market day, cached gzipped in `_cache/movers/days/`), splits,
-  and the common-stock/ADR reference list (cached a week). The free plan gives 5
-  calls a minute and 2 years of history, so the backfill took ~2 hours and a
-  weekly run takes about a minute. It writes `movers.json` and `movers.csv`
-  (gitignored) and, with `--publish`, commits `movers.json` to **trade-history**
-  (token from `GITHUB_TOKEN` or `gh auth token`), whose push redeploys the site.
-- **Schedule**: the Windows scheduled task **TradeJournal Movers**
-  (`build/movers-task.ps1`, registered with `-Register`) runs Saturdays 09:00,
-  or at the next chance if the PC was off; log in `_cache/movers-task.log`.
-- The **MOVERS** page lists every mover newest week first: move, the week's
-  high and low, start → end price, $vol/day (week and 30d) and average daily
-  range, with ×N for tickers that repeat, INTRAWEEK for faded moves and TRADED
-  (linking the trade) when the owner had a trade on it open that week. Filters:
-  ticker search (clicking a ticker shows all its weeks), direction, close vs
-  intraweek, and liquidity (already liquid before the move vs only because of
-  it). The filters live in the hash (`#/movers?q=SLS&dir=up`): clicking a
-  ticker or CLEAR adds a history entry, so the browser's back button returns
-  to the full list instead of leaving the site; typing and pills update the
-  current entry.
-- **Chart**: when the list is one ticker (a clicked ticker), a TradingView
-  daily chart of it shows under the table, its range (3M/6M/12M/60M back from
-  today) long enough to include the oldest listed move, whose weeks are named
-  in the header. The free widget can't mark or start at a date, and a ticker
-  since delisted or renamed may not load. Not in the demo (invented tickers).
-- **Notes** (Q86): each row has a NOTE cell, a short note of up to 200
-  characters (one line, whitespace collapsed), shown truncated with the full
-  text on hover. **+ NOTE** or clicking the note opens an editor under the row:
-  SAVE (or Enter), REMOVE, CANCEL (or Esc). Notes live in trade-history's
-  `mover-notes.json` (`{ schemaVersion: 1, notes: { "<week end>|<ticker>":
-  { text, updated } } }`), not in `movers.json`, which the weekly run
-  rewrites. SAVE commits at once with the browser token (the editor is the
-  preview: no separate COMMIT PREVIEW step for a one-line note); the file is
-  read fresh and the commit retried if main moved. A saved note shows at once
-  and the site redeploys. The commit code (`src/core/movers/notes-commit.ts`)
-  loads only on save and is never in the demo, which shows two sample notes.
-- The bundle reads trade-history's `movers.json`; without one (dev on the
-  fixtures) the local `movers.json`. The demo shows 26 weeks of invented movers.
-
-### 6.7c Lookups (Q80, Q82)
-
-Search a stock to find its single-stock inverse ETF(s), or the other way round.
-
-- A table of ETF, UNDERLYING, LEV, ISSUER, grouped by underlying, with a search
-  box matching either ticker. It reads `lookups.json` (§3.7), so it unlocks like
-  every other page.
-- Each row has a checkbox, and the header box ticks every row shown. Ticked rows
-  are struck through and listed under **Changes** as REMOVE pills (click one to
-  keep it). **+ ADD ETF** adds a row of ETF / UNDERLYING / LEV / ISSUER inputs
-  (issuer suggests those on file; Enter in the last one adds another row). An add
-  over a symbol already on file replaces it.
-- **COMMIT…** reads trade-history fresh and previews every removal, add and
-  replacement, then writes them all in one commit (Q40); it needs the browser
-  token. The table shows the result at once, marked **DEPLOYING** until the
-  redeploy brings it into the data.
-- The demo shows the built-in list; COMMIT is disabled there.
-
 ### 6.7d COT (Q83)
 
 A quick heads-up on futures positioning and a chart like a COT indicator,
@@ -2283,6 +2205,7 @@ the commit leaves the private repo.
 | Q95 | Opens in the day list | Owner request 2026-12-11: a calendar day's list should show the stocks opened that day, not only the ones that booked (closed or trimmed). With `booked=1` the Trades filter also matches trades **opened** in the range. A row opened there that booked nothing there shows `OPENED` in the P&L column (whole trade in the title), adds 0 to the booked total and stays out of the win/loss count, whose result belongs to the day it booked; the trades tile notes `n ENTERED ONLY`. The calendar cell's P&L and count are unchanged (booked only). (2026-12-11) |
 | Q96 | Three-week recent window | Owner request 2026-12-15: "buffer this more", with the past 3 weeks counting as recent performance instead of only this week. Both gauges now take closed trades from the current week and the 2 before it (`gauge.windowWeeks`, optional in config.json, missing = 3 for day and swing; 1 brings back the one-week window). Backfill, open swing positions, bands and the baseline rule are unchanged. With `excludeCurrentWeekFromBaseline: true` the baseline ends before the whole window rather than before this week. The sparkline stays weekly. The full-size target counts wins added anywhere in the window. The demo scripts its window the same way. (2026-12-15) |
 | Q97 | Setup grades and play examples | Owner request 2026-12-16: grade the setup of each swing idea (not sizing or execution) by how that setup did in the liquid leaders of Vantage's Historical moves list, judged on reaching the first sale into strength (3-5 days, sooner with the VIX over 20 or 25), with a plus when the trailed rest kept paying; always on the underlying, never the ETF; stop from the thesis, the review or the entry day's low (the underlying's high for an inverse ETF). Vantage computes and pushes `derived/grades.json` and grade charts (Vantage SPEC §73); this app shows a grade card and setup chart on Trade detail, a grade column and filter, a Setups report, and on each play an Examples section where several pasted images commit at once, plus the play's graded trades (§6.7k). (Q96 is taken by the three-week gauge window branch.) |
+| Q98 | Remove MOVERS, LOOKUPS, CALC | Owner request 2026-12-19: big movers are now in Vantage, and the inverse ETF lookup and share calculator go too. Removed the three pages, the movers fetch script and its weekly Windows task, and their data from the bundle, superseding Q80, Q82, Q85 and Q86 (and the calculator). COT stays as a whole (page, dashboard card, swing gauge line). trade-history keeps `lookups.json` (Vantage reads it), `movers.json` and any `mover-notes.json`; the app ignores them. |
   desktop and 390 px width; the owner checks the real site after the merge.
   #24's features are listed in §11, not built.
 - Milestones 8–12 (2026-10-04) are tested locally, including the full deploy
