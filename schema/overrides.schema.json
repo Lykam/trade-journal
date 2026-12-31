@@ -19,6 +19,7 @@
           "setup": { "type": "string" },
           "entry": { "type": "string" },
           "note": { "type": "string" },
+          "stop": { "type": "number", "exclusiveMinimum": 0 },
           "ideaId": { "type": "string" }
         }
       }

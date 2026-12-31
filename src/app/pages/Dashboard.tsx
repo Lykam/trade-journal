@@ -84,7 +84,7 @@ export function Dashboard({ data, journal, now }: { data: DataBundle; journal: J
         <GaugeCard g={gauges.swing} config={data.config} cot={data.cot} />
       </div>
       <AttentionBar a={attention} reviews={reviews.attention} journal={journal} quotes={quotes} unreviewedToday={unreviewedToday} />
-      <OpenQuick rows={rows} totals={totals} accounts={accounts} />
+      <OpenQuick data={data} rows={rows} totals={totals} accounts={accounts} />
       <RecentTen day={recent.day} swing={recent.swing} journal={journal} />
 
       <WeekStrip trades={trades} today={today} startsOn={data.config.weekStartsOn} reviewDates={reviews.dates} key={weekStart(today)} />

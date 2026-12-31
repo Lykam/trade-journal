@@ -1,8 +1,12 @@
 import { useState } from "react";
 import type { AccountValue } from "../../core/account/value";
 import { sortOpenRows, type OpenRow, type OpenSort, type OpenTotals } from "../../core/dashboard/dashboard";
-import type { Trade, TradeEvent } from "../../core/types";
+import { exposureOf } from "../../core/dashboard/exposure";
+import { originalStop } from "../../core/theses/stops";
+import type { DataBundle, Trade, TradeEvent } from "../../core/types";
 import { dateOf, mmdd, money, pct, pnlClass, price, qty, realizedNote, signedPct, stamp, timeOf, etfBadge } from "../format";
+import { StagedPreview, useStagedOverrides } from "./BulkBar";
+import { ExposureCharts, ExposureTiles } from "./Exposure";
 
 export const tradeHref = (id: string) => `#/trade/${id}`;
 
@@ -56,20 +60,55 @@ function acctTitle(a: AccountValue): string {
   return base + cp + (a.atCost ? " Positions without a price count at cost." : "");
 }
 
+/** The stop now, with the thesis's original beside it once moved; click to edit. Blank goes back to the original (Q99). */
+function StopCell({ symbol, original, moved, disabled, onChange }: {
+  symbol: string;
+  original: number | null;
+  moved: number | null;
+  disabled: boolean;
+  onChange: (stop: number | null) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const now = moved ?? original;
+  if (draft === null) {
+    return (
+      <button type="button" className="linkish" disabled={disabled} aria-label={`Change the ${symbol} stop`} onClick={() => setDraft(now === null ? "" : String(now))}
+        title={original === null ? "No stop in a thesis for this trade. Click to set one." : `Original stop ${price(original)}, from the thesis. Click to change it.`}>
+        {now === null ? "SET" : price(now)}
+        {moved !== null && original !== null && moved !== original && <span className="dim"> was {price(original)}</span>}
+      </button>
+    );
+  }
+  const text = draft.replace(/[$,\s]/g, "");
+  const value = text === "" ? null : Number(text);
+  const bad = value !== null && !(Number.isFinite(value) && value > 0);
+  const save = () => {
+    if (bad) return;
+    const next = value === original ? null : value;
+    if (next !== moved) onChange(next);
+    setDraft(null);
+  };
+  return (
+    <form className="stop-form" onSubmit={(ev) => { ev.preventDefault(); save(); }}>
+      <input className="input" autoFocus inputMode="decimal" aria-label={`${symbol} stop`} aria-invalid={bad} value={draft} disabled={disabled}
+        placeholder={original === null ? "none" : price(original)} onChange={(ev) => setDraft(ev.target.value)} onKeyDown={(ev) => ev.key === "Escape" && setDraft(null)} />
+      <button type="submit" className="btn tiny" disabled={bad || disabled}>OK</button>
+    </form>
+  );
+}
+
 /** Dashboard block 2 (SPEC §6.1 item 2). */
-export function OpenQuick({ rows, totals, accounts = new Map() }: { rows: OpenRow[]; totals: OpenTotals; accounts?: Map<string, AccountValue> }) {
+export function OpenQuick({ data, rows, totals, accounts = new Map() }: { data: DataBundle; rows: OpenRow[]; totals: OpenTotals; accounts?: Map<string, AccountValue> }) {
   const acct = accounts.size > 0;
+  const staging = useStagedOverrides(data);
+  const stops = data.playbook?.stops ?? [];
+  const e = exposureOf(rows, accounts);
+  const maxShare = Math.max(0, ...rows.map((r) => r.acctShare ?? 0));
   return (
     <section className="panel" aria-label="Open positions">
       <div className="panel-head">
         <h2>Open positions · {totals.count}</h2>
-        {totals.count > 0 && (
-          <>
-            <span className="headline">UNREALIZED <b className={pnlClass(totals.unrealized)}>{money(totals.unrealized)}</b></span>
-            <span className="headline">REALIZED <b className={pnlClass(totals.realized)}>{money(totals.realized)}</b></span>
-            <span className="headline">TOTAL <b className={pnlClass(totals.total)}>{money(totals.total)}</b></span>
-          </>
-        )}
+        {totals.pricesAsOf && <span className="dim small">PRICES {stamp(totals.pricesAsOf)}</span>}
         <span className="grow" />
         {totals.unpriced > 0 && <span className="half">{totals.unpriced} NOT PRICED</span>}
         {totals.stale > 0 && <span className="half">* {totals.stale} STALE</span>}
@@ -78,6 +117,7 @@ export function OpenQuick({ rows, totals, accounts = new Map() }: { rows: OpenRo
 
       </div>
       <AccountLine accounts={accounts} />
+      {rows.length > 0 && <ExposureTiles e={e} totals={totals} />}
       {rows.length === 0 ? (
         <div className="empty">No open positions</div>
       ) : (
@@ -85,21 +125,33 @@ export function OpenQuick({ rows, totals, accounts = new Map() }: { rows: OpenRo
           <table className="grid open-quick">
             <thead>
               <tr>
-                <th>SYMBOL</th><th className="ph-hide">OPENED</th><th className="ph-hide">TRIMS</th><th className="num ph-hide">SHARES</th><th className="num ph-hide">AVG</th>
-                <th className="num ph-hide">LAST</th>{acct && <th className="num ph-hide" title="Share of the account's value">% ACCT</th>}<th className="num ph-hide">UNREALIZED</th><th className="num">%</th>
+                <th>SYMBOL</th><th className="ph-hide" title="An inverse ETF counts as short">SIDE</th><th className="ph-hide">OPENED</th><th className="ph-hide">TRIMS</th><th className="num ph-hide">SHARES</th><th className="num ph-hide">AVG</th>
+                <th className="num ph-hide">LAST</th><th className="num ph-hide" title="From the Playbook thesis, or where you moved it. Click a stop to change it.">STOP</th>{acct && <th className="num ph-hide" title="Share of the account's value">% ACCT</th>}<th className="num ph-hide">UNREALIZED</th><th className="num">%</th>
                 <th className="num ph-hide">REALIZED</th><th className="num">TOTAL</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.trade.id}>
+              {e.positions.map(({ row: r, side }) => (
+                <tr key={r.trade.id} className={`side-${side}`}>
                   <td><Sym r={r} /> <span className="accent small">{r.trade.style.toUpperCase()}</span></td>
+                  <td className="ph-hide"><i className={`side-key ${side}`} />{side.toUpperCase()}</td>
                   <td className="text-2 ph-hide">{mmdd(dateOf(r.trade.openedAt))} <span className="dim">({r.daysHeld}d)</span></td>
                   <td className="text-2 ph-hide">{r.trims.length ? r.trims.map(trimText).join(", ") : "—"}</td>
                   <td className="num ph-hide">{qty(r.shares)} <span className="dim">/ {qty(r.maxShares)}</span></td>
                   <td className="num ph-hide">{price(r.avgCost)}</td>
                   <td className="num ph-hide"><Last r={r} /></td>
-                  {acct && <td className="num ph-hide">{pct(r.acctShare, 1)}</td>}
+                  <td className="num ph-hide">
+                    <StopCell
+                      symbol={r.trade.symbol} original={originalStop(r.trade, stops)} moved={staging.current.trades[r.trade.id]?.stop ?? null}
+                      disabled={staging.locked} onChange={(stop) => staging.apply([r.trade], { kind: "setStop", stop })}
+                    />
+                  </td>
+                  {acct && (
+                    <td className="num ph-hide share-cell">
+                      {pct(r.acctShare, 1)}
+                      {r.acctShare !== null && maxShare > 0 && <i className={`share-bar ${side}`} style={{ width: `${(r.acctShare / maxShare) * 100}%` }} />}
+                    </td>
+                  )}
                   <td className={`num b ph-hide ${pnlClass(r.unrealized)}`}>{money(r.unrealized)}</td>
                   <td className={`num ${pnlClass(r.unrealized)}`}>{signedPct(r.unrealizedPct)}</td>
                   <td className={`num ph-hide ${pnlClass(r.realized)}`} title={realizedTitle(r)}>{money(r.realized)}</td>
@@ -110,6 +162,8 @@ export function OpenQuick({ rows, totals, accounts = new Map() }: { rows: OpenRo
           </table>
         </div>
       )}
+      {(staging.staged || staging.committed) && <div className="stop-staged"><StagedPreview data={data} staging={staging} /></div>}
+      <ExposureCharts e={e} />
     </section>
   );
 }

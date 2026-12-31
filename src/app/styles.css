@@ -20,6 +20,9 @@
   --loss: #ef4444;
   --half: #facc15;
   --flat: #8a8a8a;
+  /* Position side: never green or red, which mean P&L. */
+  --long: #2b7fd0;
+  --short: #c49bff;
   /* COT trader groups, as COT charts color them: large specs blue, commercials red, small traders yellow. */
   --cot-spec: #5b7cfa;
   --cot-comm: #ef4444;
@@ -583,7 +586,32 @@ table.grid tr.sub td { border-top-color: var(--rule-faint); }
 .spaced { letter-spacing: 0.08em; }
 
 a.sym.big { font-size: 15px; }
-table.open-quick { min-width: 1040px; }
+table.open-quick { min-width: 1180px; }
+table.open-quick tr.side-long td:first-child { box-shadow: inset 3px 0 0 var(--long); }
+table.open-quick tr.side-short td:first-child { box-shadow: inset 3px 0 0 var(--short); }
+.side-key { display: inline-block; width: 8px; height: 8px; margin-right: 5px; }
+.side-key.long, .share-bar.long, .exp-bar.long { background: var(--long); }
+.side-key.short, .share-bar.short, .exp-bar.short { background: var(--short); }
+.exp-tiles { border-bottom: 1px solid var(--border); }
+.exp-tiles .side-key.short { margin-left: 6px; }
+.exp-share { font-size: 14px; }
+.stop-staged { padding: 0 14px 10px; }
+.stop-form { display: inline-flex; gap: 4px; }
+.stop-form .input { width: 76px; text-align: right; }
+td.share-cell { position: relative; }
+.share-bar { position: absolute; right: 6px; bottom: 3px; height: 2px; max-width: calc(100% - 12px); }
+.exp-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); border-top: 1px solid var(--border); }
+.exp-chart { padding: 12px 14px; }
+.exp-chart + .exp-chart { border-left: 1px solid var(--border); }
+.exp-bars { margin-top: 8px; }
+.exp-row { display: grid; grid-template-columns: 56px 1fr 96px; gap: 10px; white-space: nowrap; align-items: center; height: 24px; }
+.exp-row:hover { background: var(--inset); }
+.exp-track { position: relative; height: 100%; }
+.exp-bar { position: absolute; top: 6px; height: 12px; border-radius: 0 3px 3px 0; }
+.exp-bar.neg { border-radius: 3px 0 0 3px; }
+.exp-bar.up { background: var(--gain); }
+.exp-bar.down { background: var(--loss); }
+.exp-zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
 .acct-line { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; padding: 8px 14px; border-bottom: 1px solid var(--border); }
 .acct-line .nw { white-space: nowrap; }
 table.open-table { min-width: 1180px; }

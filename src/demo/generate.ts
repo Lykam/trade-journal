@@ -672,7 +672,9 @@ export function generateDemo(now: string): DemoData {
     quotes,
     regime: regimeFor(quotesAsOf(nowMs)),
     cot: cotFor(quotesAsOf(nowMs)),
-    playbook: { reviews, images: Object.keys(images).sort(), plays: demoPlays(now, Object.keys(images).sort()), library: demoLibrary(now), routines: demoRoutines(now), libraryRoutines: demoRoutines(now, true), journal: demoJournal(now, [...bookedDays(trades)]) },
+    playbook: { reviews, images: Object.keys(images).sort(), plays: demoPlays(now, Object.keys(images).sort()), library: demoLibrary(now), routines: demoRoutines(now), libraryRoutines: demoRoutines(now, true), journal: demoJournal(now, [...bookedDays(trades)]),
+      // A thesis stop 4% under each open swing's first buy (Q99).
+      stops: trades.filter((t) => t.status === "open" && t.style === "swing").map((t) => ({ date: etDate(t.openedAt), symbol: t.symbol, stop: price2(t.events[0]!.price * 0.96) })) },
     sayings: demoSayings(now),
     loadedAt: now,
     history: null,

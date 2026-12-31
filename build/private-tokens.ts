@@ -7,6 +7,7 @@ import { loadHistory } from "../cli/lib/history";
 import { reviewIdOf } from "../src/core/reviews/join";
 import { parseReviewHeader } from "../src/core/reviews/parse-header";
 import { readQuotes } from "./fetch-quotes";
+import type { PlaybookData } from "../src/core/types";
 import { loadPlaybook } from "./playbook";
 
 export interface PrivateTokens {
@@ -59,13 +60,14 @@ export function playbookNames(playbook: { reviews: Array<{ path: string }>; imag
 export function privateTokens(historyDir: string, playbookDir: string, quotesFile?: string): PrivateTokens | null {
   if (!existsSync(join(historyDir, "config.json"))) return null;
   const h = loadHistory(historyDir);
-  const playbook = loadPlaybook(playbookDir) ?? { reviews: [], images: [] };
+  const playbook: PlaybookData = loadPlaybook(playbookDir) ?? { reviews: [], images: [] };
   return {
     symbols: new Set<string>([
       ...h.fills.map((f) => f.symbol),
       ...(h.derived?.trades ?? []).flatMap((t) => [t.symbol, t.underlying]),
       ...Object.entries(h.symbols).flatMap(([etf, s]) => [etf, s.underlying]),
       ...Object.keys((quotesFile ? readQuotes(quotesFile)?.quotes : undefined) ?? {}),
+      ...(playbook.stops ?? []).map((s) => s.symbol),
       ...playbook.reviews.map((r) => parseReviewHeader(r.markdown).ticker).filter((t): t is string => t !== null),
     ]),
     names: playbookNames(playbook),

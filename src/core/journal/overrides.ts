@@ -14,7 +14,9 @@ export type BulkAction =
   | { kind: "exclude"; exclude: boolean }
   | { kind: "setNote"; note: string }
   | { kind: "setSetup"; setup: string }
-  | { kind: "setEntry"; entry: string };
+  | { kind: "setEntry"; entry: string }
+  /** null goes back to the thesis's original stop (Q99). */
+  | { kind: "setStop"; stop: number | null };
 
 const sameTag = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -27,6 +29,7 @@ export function tidy(ov: TradeOverride, t: Trade, config: Config): TradeOverride
   if (ov.setup?.trim()) out.setup = ov.setup.trim();
   if (ov.entry?.trim()) out.entry = ov.entry.trim();
   if (ov.note?.trim()) out.note = ov.note.trim();
+  if (ov.stop) out.stop = ov.stop;
   if (ov.ideaId) out.ideaId = ov.ideaId;
   return Object.keys(out).length ? out : null;
 }
@@ -60,6 +63,9 @@ export function applyBulkAction(overrides: Overrides, selected: Trade[], action:
         break;
       case "setEntry":
         cur.entry = action.entry;
+        break;
+      case "setStop":
+        cur.stop = action.stop ?? undefined;
         break;
     }
     const next = tidy(cur, t, config);
@@ -118,6 +124,7 @@ export function describeAction(a: BulkAction): string {
     case "setNote": return "note";
     case "setSetup": return a.setup ? `setup → "${a.setup}"` : "clear setup";
     case "setEntry": return a.entry ? `entry → "${a.entry}"` : "clear entry";
+    case "setStop": return a.stop ? `stop → ${a.stop}` : "stop → original";
   }
 }
 
