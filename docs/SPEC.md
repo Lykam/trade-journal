@@ -1123,9 +1123,13 @@ the top, above everything else, in the same order at phone width.
    surface in the import preview.
 2. **Open positions (quick view):** every open position, all on the main
    page.
-   - **Header totals:** count, **Unrealized**, **Realized** (trims, less buy fees; Q54),
-     **Total open P&L**, and an **ALL OPEN ›** link to the Open Positions
-     page (§6.1a). The price stamp is in the top bar.
+   - **Header:** count, the price stamp, and an **ALL OPEN ›** link to the
+     Open Positions page (§6.1a).
+   - **Tiles** (Q99): **Net exposure** (long and short under it) and **Gross
+     exposure**, in actual dollars (no leverage) and only once an account has a balance;
+     **Open P&L** in dollars and % of the account, with unrealized and
+     realized (trims, less buy fees; Q54) under it; **In profit** (green /
+     priced) with the best position.
    - **Account line** (Q68), once an account has a balance: its **value**
      and **cash** (with cash's share), `N AT COST` when a position has no
      price, and EDIT › to Settings.
@@ -1134,9 +1138,16 @@ the top, above everything else, in the same order at phone width.
        and style.
      - **Opened** date (plus days held) and **Trims** (date, −qty, @price for
        each partial sell).
+     - **Side** (an inverse ETF is short), also as the row's edge color.
      - Shares now / max held, avg cost, last price.
+     - **Stop:** the original one, from the Playbook thesis for that symbol
+       on the day it was opened (the day's last one). Click it to move it:
+       the new stop is staged and committed to `overrides.json` (`stop`) like
+       a tag, and shows with `was <original>`. Blank goes back to the original.
      - **% ACCT:** the position's share of its account's value (Q68).
      - **Unrealized $** and %, **Realized $**, and **Total $**.
+   - **Charts** from two positions up (Q99): exposure (short left, long right)
+     and P&L contribution, both % of the account.
    - An empty state reads "No open positions" (one line, no table).
 3. **Recent 10, Day | Swing:** two columns side by side, stacked at phone
    width.
@@ -2206,6 +2217,7 @@ the commit leaves the private repo.
 | Q96 | Three-week recent window | Owner request 2026-12-15: "buffer this more", with the past 3 weeks counting as recent performance instead of only this week. Both gauges now take closed trades from the current week and the 2 before it (`gauge.windowWeeks`, optional in config.json, missing = 3 for day and swing; 1 brings back the one-week window). Backfill, open swing positions, bands and the baseline rule are unchanged. With `excludeCurrentWeekFromBaseline: true` the baseline ends before the whole window rather than before this week. The sparkline stays weekly. The full-size target counts wins added anywhere in the window. The demo scripts its window the same way. (2026-12-15) |
 | Q97 | Setup grades and play examples | Owner request 2026-12-16: grade the setup of each swing idea (not sizing or execution) by how that setup did in the liquid leaders of Vantage's Historical moves list, judged on reaching the first sale into strength (3-5 days, sooner with the VIX over 20 or 25), with a plus when the trailed rest kept paying; always on the underlying, never the ETF; stop from the thesis, the review or the entry day's low (the underlying's high for an inverse ETF). Vantage computes and pushes `derived/grades.json` and grade charts (Vantage SPEC §73); this app shows a grade card and setup chart on Trade detail, a grade column and filter, a Setups report, and on each play an Examples section where several pasted images commit at once, plus the play's graded trades (§6.7k). (Q96 is taken by the three-week gauge window branch.) |
 | Q98 | Remove MOVERS, LOOKUPS, CALC | Owner request 2026-12-19: big movers are now in Vantage, and the inverse ETF lookup and share calculator go too. Removed the three pages, the movers fetch script and its weekly Windows task, and their data from the bundle, superseding Q80, Q82, Q85 and Q86 (and the calculator). COT stays as a whole (page, dashboard card, swing gauge line). trade-history keeps `lookups.json` (Vantage reads it), `movers.json` and any `mover-notes.json`; the app ignores them. |
+| Q99 | Exposure on the dashboard | Owner request 2026-12-30, from another trader's positions board: net and gross exposure, open P&L as % of account, in-profit count, side, original stop, and exposure and P&L contribution bars (two or more positions; the plan is several swings held for weeks or months). **Exposure is actual dollars, not leverage** (owner's call); an inverse ETF is short. Shares use the combined value of the accounts with a balance, so the bars add up to the tiles. The stop comes from Playbook `Theses/*.md` (only date, ticker and stop are bundled) and can be moved from the dashboard (`stop` in overrides.json). **No R-multiples:** the owner doesn't use them. |
   desktop and 390 px width; the owner checks the real site after the merge.
   #24's features are listed in §11, not built.
 - Milestones 8–12 (2026-10-04) are tested locally, including the full deploy

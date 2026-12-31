@@ -80,6 +80,8 @@ export interface TradeOverride {
   /** Intraday entry trigger: one per trade, same style-scoped value list as setup. */
   entry?: string;
   note?: string;
+  /** Where the stop is now, when it moved from the thesis's original (Q99). */
+  stop?: number;
   ideaId?: string;
 }
 
@@ -248,6 +250,13 @@ export interface ReviewFile {
 }
 
 /** Playbook content the app reads: review markdown plus the list of chart images. */
+/** The original stop a Playbook thesis named (Q99). */
+export interface ThesisStop {
+  date: string;
+  symbol: string;
+  stop: number;
+}
+
 export interface PlaybookData {
   reviews: ReviewFile[];
   /** Image paths relative to the Playbook root, e.g. "Images/2026-07-27/ABC-daily.png". */
@@ -262,6 +271,8 @@ export interface PlaybookData {
   libraryRoutines?: ReviewFile[];
   /** Journal/{Daily,Weekly,Monthly}/*.md, the review cadence entries (§6.7i, Q89). */
   journal?: ReviewFile[];
+  /** Stops from Theses/*.md, in file-name order (Q99); the thesis text itself isn't bundled. */
+  stops?: ThesisStop[];
 }
 
 /** Everything the app reads: served by the dev plugin in dev, decrypted from data.enc in production. */
