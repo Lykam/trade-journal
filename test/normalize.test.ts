@@ -189,6 +189,44 @@ describe("leveraged ETF detection", () => {
     expect(guessLeveragedEtf("LEVERAGE SHARES 2X SHORTSPCX DAILY ETF")).toMatchObject({ underlying: "SPCX", leverage: 2, direction: "inverse", issuer: "Leverage Shares" });
   });
 
+  it("reads the direction when it is glued to the leverage", () => {
+    expect(guessLeveragedEtf("DEFIANCE DAILY TARGET 2XSHORT ABC ETF")).toMatchObject({ underlying: "ABC", leverage: 2, direction: "inverse", issuer: "Defiance" });
+    for (const word of ["SHORT", "BEAR", "INVERSE"]) {
+      expect(guessLeveragedEtf(`T-REX 2X${word} ABC DAILY TARGET ETF`), word).toMatchObject({ leverage: 2, direction: "inverse" });
+      expect(guessLeveragedEtf(`T-REX 2X ${word}ABC DAILY TARGET ETF`), word).toMatchObject({ leverage: 2, direction: "inverse" });
+    }
+    for (const word of ["LONG", "BULL"]) {
+      expect(guessLeveragedEtf(`T-REX 2X${word} ABC DAILY TARGET ETF`), word).toMatchObject({ leverage: 2, direction: "long" });
+    }
+  });
+
+  it("reads the direction when it is glued to the end of a name", () => {
+    for (const word of ["SHORT", "BEAR", "INVERSE"]) {
+      expect(guessLeveragedEtf(`DIREXION DAILY FAKECOMPANY${word} 2X ETF`), word).toMatchObject({ underlying: null, leverage: 2, direction: "inverse", issuer: "Direxion" });
+      expect(guessLeveragedEtf(`DIREXION DAILY FAKECOMPANY${word}2X ETF`), word).toMatchObject({ leverage: 2, direction: "inverse" });
+    }
+    for (const word of ["LONG", "BULL"]) {
+      expect(guessLeveragedEtf(`DIREXION DAILY FAKECOMPANY${word} 2X ETF`), word).toMatchObject({ underlying: null, leverage: 2, direction: "long" });
+      expect(guessLeveragedEtf(`DIREXION DAILY FAKECOMPANY${word}2X ETF`), word).toMatchObject({ leverage: 2, direction: "long" });
+    }
+  });
+
+  it("keeps a long ETF long when its underlying's name ends in a direction word", () => {
+    expect(guessLeveragedEtf("TRADR 2X LONG FOBEAR DAILY ETF")).toMatchObject({ underlying: "FOBEAR", direction: "long" });
+    expect(guessLeveragedEtf("DIREXION DAILY FOBEAR BULL 2X SHARES")).toMatchObject({ underlying: "FOBEAR", direction: "long" });
+  });
+
+  it("treats UltraPro as 3x, and UltraPro Short as 3x inverse", () => {
+    const pro = { leverage: 3, issuer: "ProShares" };
+    expect(guessLeveragedEtf("PROSHARES ULTRAPRO SHORTFNDQ")).toMatchObject({ ...pro, underlying: "FNDQ", direction: "inverse" });
+    expect(guessLeveragedEtf("ProShares UltraPro Short FNDQ ETF")).toMatchObject({ ...pro, underlying: "FNDQ", direction: "inverse" });
+    expect(guessLeveragedEtf("PROSHARES ULTRAPRO FNDQ")).toMatchObject({ ...pro, underlying: "FNDQ", direction: "long" });
+    expect(guessLeveragedEtf("PROSHARES ULTRAPRO SHORT FAKE INDEX500")).toMatchObject({ ...pro, underlying: null, direction: "inverse" });
+    expect(guessLeveragedEtf("PROSHARES ULTRAPRO SHORT")).toMatchObject({ ...pro, underlying: null, direction: "inverse" });
+    expect(guessLeveragedEtf("PROSHARES ULTRAPRO FAKE INDEX500")).toMatchObject({ ...pro, underlying: null, direction: "long" });
+    expect(guessLeveragedEtf("ULTRAPROXY TEST INC")).toBeNull();
+  });
+
   it("flags ETFs whose name doesn't say the underlying, with no guess", () => {
     expect(guessLeveragedEtf("GRANITESHARES 2X LONG TEST FUND SHARES")).toMatchObject({ underlying: null, leverage: 2 });
   });
