@@ -9,6 +9,7 @@ import { etDate } from "../../core/normalize/util";
 import type { DataBundle } from "../../core/types";
 import { CotCard } from "../components/Cot";
 import { GaugeCard } from "../components/Gauge";
+import { GoalCard } from "../components/Goal";
 import { OpenQuick } from "../components/OpenPositions";
 import { RecentTen } from "../components/Recent";
 import { RegimeCard } from "../components/Regime";
@@ -77,6 +78,7 @@ export function Dashboard({ data, journal, now }: { data: DataBundle; journal: J
         <RefreshButton />
       </header>
 
+      <GoalCard goal={data.config.goal} />
       <RegimeCard r={data.regime} />
       <CotCard c={data.cot} />
       <div className="gauges">

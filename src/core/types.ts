@@ -52,6 +52,17 @@ export interface Config {
   };
   /** Account label → its starting balance and the actual values entered since (Q68). */
   balances?: Record<string, AccountBalance>;
+  /** The yearly goal shown at the top of every page (Q100). */
+  goal?: Goal;
+}
+
+export interface Goal {
+  title: string;
+  text: string;
+  /** Main rules, up to 5. */
+  reminders?: string[];
+  /** The full plan, https only. */
+  link?: string;
 }
 
 /** An account's money, for its value and each holding's share of it (Q68). */

@@ -255,9 +255,18 @@ grouping can ignore it and read `fills/`.
         { "date": "2026-10-06", "value": 503.10, "marks": { "NVQU": 29.5 } }
       ]
     }
+  },
+  "goal": {                                      // optional; edited in Settings → Goal (Q100)
+    "title": "GOAL FOR THE YEAR",
+    "text": "Follow my checklist on every trade for twelve months.",
+    "reminders": ["Write the stop down before the order."],  // optional; up to 5, 120 characters each
+    "link": "https://example.com/plan"           // optional; https only
   }
 }
 ```
+
+The owner's real goal text is private: it is never in this repo, its tests or
+the demo (§7). Commits that edit it name the changed fields, not the text.
 
 ### 3.4 `symbols.json`: single-stock ETF → source ticker
 
@@ -1106,6 +1115,13 @@ The first blocks answer, at a glance: *what size should I trade, what needs
 checking, what am I holding, and how are my latest trades going?* They sit at
 the top, above everything else, in the same order at phone width.
 
+0. **Goal card** (Q100): directly under the page header, the title, the goal as
+   the card's largest text, the reminders as a compact numbered list (side by
+   side where they fit, stacked at phone width), **FULL PLAN ›** (new tab, when
+   there is a link) and **EDIT ›** (Settings). It can't be dismissed or
+   collapsed, and is hidden only when `config.json` has no `goal`. Every other
+   page shows a one-line strip under the top bar instead: title, goal and FULL
+   PLAN, without the reminders.
 1. **Temperature gauges:** Day and Swing side by side (§5). This is the
    centerpiece, and it is not in Tradervue.
 1a. **Risk regime strip** (§5.6): RISK-ON / UNSURE / RISK-OFF, directly above
@@ -1829,6 +1845,9 @@ top bar.
 
 ### 6.9 Settings
 
+- **Goal** (Q100), first on the page: the goal as saved, with EDIT (or ADD
+  GOAL +) for the title, goal, reminders (one per line) and link, and REMOVE.
+  Each commits `config.json` through the usual preview (Q40).
 - Lock the app and change "remember on this device".
 - GitHub token: repository (default `Lykam/trade-history`), the token, and the
   optional Actions token; checked on save, with Replace and Clear. Links open
@@ -2222,6 +2241,7 @@ the commit leaves the private repo.
 | Q97 | Setup grades and play examples | Owner request 2026-12-16: grade the setup of each swing idea (not sizing or execution) by how that setup did in the liquid leaders of Vantage's Historical moves list, judged on reaching the first sale into strength (3-5 days, sooner with the VIX over 20 or 25), with a plus when the trailed rest kept paying; always on the underlying, never the ETF; stop from the thesis, the review or the entry day's low (the underlying's high for an inverse ETF). Vantage computes and pushes `derived/grades.json` and grade charts (Vantage SPEC §73); this app shows a grade card and setup chart on Trade detail, a grade column and filter, a Setups report, and on each play an Examples section where several pasted images commit at once, plus the play's graded trades (§6.7k). (Q96 is taken by the three-week gauge window branch.) |
 | Q98 | Remove MOVERS, LOOKUPS, CALC | Owner request 2026-12-19: big movers are now in Vantage, and the inverse ETF lookup and share calculator go too. Removed the three pages, the movers fetch script and its weekly Windows task, and their data from the bundle, superseding Q80, Q82, Q85 and Q86 (and the calculator). COT stays as a whole (page, dashboard card, swing gauge line). trade-history keeps `lookups.json` (Vantage reads it), `movers.json` and any `mover-notes.json`; the app ignores them. |
 | Q99 | Exposure on the dashboard | Owner request 2026-12-30, from another trader's positions board: net and gross exposure, open P&L as % of account, in-profit count, side, original stop, and exposure and P&L contribution bars (two or more positions; the plan is several swings held for weeks or months). **Exposure is actual dollars, not leverage** (owner's call); an inverse ETF is short. Shares use the combined value of the accounts with a balance, so the bars add up to the tiles. The stop comes from Playbook `Theses/*.md` (only date, ticker and stop are bundled) and can be moved from the dashboard (`stop` in overrides.json). **No R-multiples:** the owner doesn't use them. |
+| Q100 | Goal card | Owner request 2027-01-01: see the yearly goal and main rules before anything else. Optional `goal` in config.json (title, text, up to 5 reminders, an https link), edited in Settings like an account balance (Q68). Full card at the top of the dashboard; a one-line strip on every other page, so it is seen there too without pushing the page down. Always visible, with no dismiss or collapse. |
   desktop and 390 px width; the owner checks the real site after the merge.
   #24's features are listed in §11, not built.
 - Milestones 8–12 (2026-10-04) are tested locally, including the full deploy

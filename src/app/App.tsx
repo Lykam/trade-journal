@@ -11,6 +11,7 @@ import { lock } from "./vault";
 import { CalendarPage } from "./pages/CalendarPage";
 import { CotPage } from "./pages/CotPage";
 import { DeployBanner } from "./components/DeployBanner";
+import { GoalStrip } from "./components/Goal";
 import { Dashboard } from "./pages/Dashboard";
 import { DayPage } from "./pages/DayPage";
 import { MonthPage, WeekPage } from "./pages/PeriodPages";
@@ -149,6 +150,8 @@ export function App() {
         )}
       </nav>
       {__TJ_DEMO__ ? <div className="marker-line" role="note">DEMO · synthetic data</div> : <DeployBanner />}
+      {/* The dashboard has the full card instead (Q100). */}
+      {load.status === "ready" && path !== "/" && <GoalStrip goal={load.data.config.goal} />}
       {page}
     </>
   );

@@ -52,6 +52,18 @@
         "swingIncludesOpenPositions": { "type": "boolean" }
       }
     },
+    "goal": {
+      "type": "object",
+      "description": "The yearly goal and main rules shown at the top of every page (SPEC Q100).",
+      "additionalProperties": false,
+      "required": ["title", "text"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "text": { "type": "string", "minLength": 1 },
+        "reminders": { "type": "array", "maxItems": 5, "items": { "type": "string", "minLength": 1, "maxLength": 120 } },
+        "link": { "type": "string", "pattern": "^https://" }
+      }
+    },
     "balances": {
       "type": "object",
       "description": "Account label → starting balance and actual values entered from the broker (SPEC Q68).",
