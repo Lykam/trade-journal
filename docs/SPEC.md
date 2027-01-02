@@ -283,10 +283,14 @@ that it was an ETF trade.
 - **Grouping by underlying.** Ideas, reviews, live-quote labels and
   "by ticker" reports group by the underlying.
 - **Import detection:** if an imported symbol isn't in `symbols.json` and its
-  name (Schwab `Description`, Webull `Name`) looks like a leveraged
-  single-stock ETF (`2X`, `BULL`, `BEAR`, `DAILY … SHARES`, `LONG … DAILY`),
-  the import preview asks for the underlying, pre-filling a guess from the
-  name (e.g. "DEMO DAILY MZRT BULL2X SHARES" → MZRT, 2x, long). The answer
+  name (Schwab `Description`, Webull `Name`) looks like a leveraged ETF
+  (`1X`, `2X` or `3X`, alone or glued to a direction word; or `ULTRAPRO`, which
+  is 3x), the import preview asks for the underlying, pre-filling a guess from
+  the name (e.g. "DEMO DAILY MZRT BULL2X SHARES" → MZRT, 2x, long). `SHORT`,
+  `BEAR` or `INVERSE` makes it inverse, also when the broker glues the word to
+  the leverage or to a name ("2XSHORT MZRT", "2X SHORTMZRT", "MZRTBEAR 2X",
+  "ULTRAPRO SHORTMZRT"). A long fund whose underlying's name merely ends in one
+  of those words stays long ("2X LONG FOBEAR"). The answer
   is written to `symbols.json` in the same commit. Symbols that are never
   answered stay unmapped and are listed under "Needs attention".
 - **Mapping from the app (Q66):** an ETF whose broker name doesn't look like
