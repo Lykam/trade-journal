@@ -38,7 +38,7 @@ function GoalText({ goal }: { goal: Goal }) {
     <dl className="kv">
       <dt>Title</dt><dd>{goal.title}</dd>
       <dt>Goal</dt><dd>{goal.text}</dd>
-      {!!goal.reminders?.length && <><dt>Reminders</dt><dd><ol className="goal-rules stacked">{goal.reminders.map((r, i) => <li key={i}>{r}</li>)}</ol></dd></>}
+      {!!goal.reminders?.length && <><dt>Reminders</dt><dd><ol className="goal-rules">{goal.reminders.map((r, i) => <li key={i}>{r}</li>)}</ol></dd></>}
       {goal.link && <><dt>Full plan</dt><dd>{goal.link}</dd></>}
     </dl>
   );
