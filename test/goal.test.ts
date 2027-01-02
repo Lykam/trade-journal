@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { schemaTexts, validate } from "../cli/lib/history";
-import { GoalCard, GoalStrip } from "../src/app/components/Goal";
+import { GoalCard } from "../src/app/components/Goal";
 import { goalError, planGoalCommit, tidyGoal } from "../src/core/goal/commit";
 import type { HistorySnapshot } from "../src/core/history/files";
 import type { Goal } from "../src/core/types";
@@ -80,30 +80,31 @@ describe("goal commit", () => {
   });
 });
 
-describe("goal card and strip", () => {
-  const card = (g?: Goal) => renderToStaticMarkup(createElement(GoalCard, { goal: g }));
-  const strip = (g?: Goal) => renderToStaticMarkup(createElement(GoalStrip, { goal: g }));
+describe("goal card", () => {
+  const card = (g?: Goal, strip = false) => renderToStaticMarkup(createElement(GoalCard, { goal: g, strip }));
 
-  it("render nothing without a goal", () => {
+  it("renders nothing without a goal", () => {
     expect(card()).toBe("");
-    expect(strip()).toBe("");
+    expect(card(undefined, true)).toBe("");
   });
 
-  it("card shows the goal, its reminders, the plan in a new tab and the edit link", () => {
-    const html = card(goal);
-    for (const s of [goal.title, goal.text, ...goal.reminders!, "FULL PLAN ›", "EDIT ›"]) expect(html).toContain(s);
-    expect(html).toContain('href="https://example.com/plan" target="_blank" rel="noopener noreferrer"');
-    expect(html).toContain('href="#/settings"');
-    expect(html).not.toContain("<button");
+  it("starts closed, showing the title and goal; the reminders and links are inside", () => {
+    for (const html of [card(goal), card(goal, true)]) {
+      expect(html).not.toMatch(/<details[^>]* open/);
+      const [line, more] = html.split("</summary>") as [string, string];
+      expect(line).toContain(goal.title);
+      expect(line).toContain(goal.text);
+      for (const s of [...goal.reminders!, "FULL PLAN ›", "EDIT ›"]) {
+        expect(line).not.toContain(s);
+        expect(more).toContain(s);
+      }
+      expect(more).toContain('href="https://example.com/plan" target="_blank" rel="noopener noreferrer"');
+      expect(more).toContain('href="#/settings"');
+    }
   });
 
-  it("card leaves out the list and the plan link when there are none", () => {
+  it("leaves out the list and the plan link when there are none", () => {
     expect(card(minimal)).not.toContain("<ol");
     expect(card(minimal)).not.toContain("FULL PLAN");
-  });
-
-  it("strip shows the title and goal only", () => {
-    expect(strip(goal)).toContain(goal.text);
-    expect(strip(goal)).not.toContain(goal.reminders![0]);
   });
 });

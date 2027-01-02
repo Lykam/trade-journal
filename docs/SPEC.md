@@ -1115,13 +1115,11 @@ The first blocks answer, at a glance: *what size should I trade, what needs
 checking, what am I holding, and how are my latest trades going?* They sit at
 the top, above everything else, in the same order at phone width.
 
-0. **Goal card** (Q100): directly under the page header, the title, the goal as
-   the card's largest text, the reminders as a compact numbered list (side by
-   side where they fit, stacked at phone width), **FULL PLAN ›** (new tab, when
-   there is a link) and **EDIT ›** (Settings). It can't be dismissed or
-   collapsed, and is hidden only when `config.json` has no `goal`. Every other
-   page shows a one-line strip under the top bar instead: title, goal and FULL
-   PLAN, without the reminders.
+0. **Goal card** (Q100, Q101): directly under the page header, one line with the
+   title and the goal. A click opens the reminders, one under another, then
+   **FULL PLAN ›** (new tab, when there is a link) and **EDIT ›** (Settings). It
+   starts closed, can't be dismissed, and is hidden only when `config.json` has
+   no `goal`. Every other page has the same line under the top bar.
 1. **Temperature gauges:** Day and Swing side by side (§5). This is the
    centerpiece, and it is not in Tradervue.
 1a. **Risk regime strip** (§5.6): RISK-ON / UNSURE / RISK-OFF, directly above
@@ -2242,6 +2240,7 @@ the commit leaves the private repo.
 | Q98 | Remove MOVERS, LOOKUPS, CALC | Owner request 2026-12-19: big movers are now in Vantage, and the inverse ETF lookup and share calculator go too. Removed the three pages, the movers fetch script and its weekly Windows task, and their data from the bundle, superseding Q80, Q82, Q85 and Q86 (and the calculator). COT stays as a whole (page, dashboard card, swing gauge line). trade-history keeps `lookups.json` (Vantage reads it), `movers.json` and any `mover-notes.json`; the app ignores them. |
 | Q99 | Exposure on the dashboard | Owner request 2026-12-30, from another trader's positions board: net and gross exposure, open P&L as % of account, in-profit count, side, original stop, and exposure and P&L contribution bars (two or more positions; the plan is several swings held for weeks or months). **Exposure is actual dollars, not leverage** (owner's call); an inverse ETF is short. Shares use the combined value of the accounts with a balance, so the bars add up to the tiles. The stop comes from Playbook `Theses/*.md` (only date, ticker and stop are bundled) and can be moved from the dashboard (`stop` in overrides.json). **No R-multiples:** the owner doesn't use them. |
 | Q100 | Goal card | Owner request 2027-01-01: see the yearly goal and main rules before anything else. Optional `goal` in config.json (title, text, up to 5 reminders, an https link), edited in Settings like an account balance (Q68). Full card at the top of the dashboard; a one-line strip on every other page, so it is seen there too without pushing the page down. Always visible, with no dismiss or collapse. |
+| Q101 | Goal on one line | Owner request 2027-01-01, after seeing Q100 live: show only the title line, and open the reminders (stacked, not side by side) and the full plan link on a click. Same on every page. Supersedes Q100's open card and its no-collapse rule. |
   desktop and 390 px width; the owner checks the real site after the merge.
   #24's features are listed in §11, not built.
 - Milestones 8–12 (2026-10-04) are tested locally, including the full deploy
