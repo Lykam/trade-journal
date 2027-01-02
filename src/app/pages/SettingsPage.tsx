@@ -5,6 +5,7 @@ import { useState } from "react";
 import { gaugeRules } from "../../core/gauge/gauge";
 import type { DataBundle } from "../../core/types";
 import { AccountsPanel } from "../components/AccountBalance";
+import { GoalPanel } from "../components/GoalPanel";
 import { SymbolsPanel } from "../components/SymbolMap";
 import { DEMO_TOKEN_NOTE } from "../demo-text";
 import { dateTimeOf } from "../format";
@@ -167,6 +168,7 @@ function DemoSettingsPage({ data }: { data: DataBundle }) {
     <main className="page">
       <header className="page-head"><h1>SETTINGS</h1></header>
       <div className="settings">
+        <GoalPanel data={data} />
         <section className="panel" aria-label="GitHub token">
           <div className="panel-head"><h2>GitHub token</h2></div>
           <div className="body"><p className="muted">{DEMO_TOKEN_NOTE}</p></div>
@@ -220,6 +222,7 @@ function RealSettingsPage({ data }: { data: DataBundle }) {
     <main className="page">
       <header className="page-head"><h1>SETTINGS</h1></header>
       <div className="settings">
+        <GoalPanel data={data} />
         <section className="panel" aria-label="Lock">
           <div className="panel-head"><h2>Lock</h2></div>
           <div className="body">

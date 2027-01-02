@@ -69,6 +69,11 @@ describe.each(NOWS)("demo data as of %s", (now) => {
     expect(bundle.derived.ideas.some((i) => i.usedEtf && i.symbolsTraded.length > 1)).toBe(true);
   });
 
+  it("has a made-up goal that fits config.schema.json", () => {
+    expect(bundle.config.goal?.reminders?.length).toBeGreaterThan(0);
+    expect(() => validate("config", bundle.config, "demo config")).not.toThrow();
+  });
+
   it("shows the scripted gauges: Day below average, Swing at full size", () => {
     const g = computeGauges({ trades, config: bundle.config, now, quotes: bundle.quotes!.quotes });
     expect(["half", "quarter"]).toContain(g.day.state);

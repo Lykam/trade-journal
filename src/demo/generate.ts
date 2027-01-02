@@ -33,6 +33,12 @@ export const DEMO_SEED = 20261004;
 export const TRADING_DAYS = 128;
 
 export const DEMO_CONFIG: Config = {
+  goal: {
+    title: "GOAL FOR THE YEAR",
+    text: "Follow my checklist on every trade for twelve months.",
+    reminders: ["Write the stop down before the order.", "One new position a day at most.", "No trades in the first five minutes.", "Review every loss the same evening."],
+    link: "https://example.com/plan",
+  },
   timezone: "America/New_York",
   weekStartsOn: "monday",
   accounts: ["schwab-main", "webull"],

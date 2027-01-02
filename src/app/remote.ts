@@ -3,12 +3,13 @@
 // the Commit buttons.
 import { planBalanceCommit, type BalanceCommitPlan } from "../core/account/commit";
 import { commitPlan, readHistory, type GitHubClient, type RemoteHistory } from "../core/github/client";
+import { planGoalCommit, type GoalCommitPlan } from "../core/goal/commit";
 import { importFingerprint, importMessage, importWrites, planImport, type ImportInput, type ImportPlan } from "../core/import/plan";
 import { planOverrideCommit, type OverrideCommitPlan, type StagedAction } from "../core/journal/overrides";
 import { planSayingCommit, type SayingChange, type SayingCommitPlan } from "../core/sayings/sayings";
 import { validatorFrom, type SchemaTexts } from "../core/schema-names";
 import { planSymbolCommit, type SymbolChange, type SymbolCommitPlan } from "../core/symbols/mapping";
-import type { AccountBalance, SymbolsMap } from "../core/types";
+import type { AccountBalance, Goal, SymbolsMap } from "../core/types";
 import config from "../../schema/config.schema.json?raw";
 import fills from "../../schema/fills.schema.json?raw";
 import overrides from "../../schema/overrides.schema.json?raw";
@@ -78,6 +79,15 @@ export const computeBalance = (remote: RemoteHistory, account: string, next: Acc
 
 export const commitBalance = (gh: GitHubClient, remote: RemoteHistory, plan: BalanceCommitPlan, account: string, next: AccountBalance | null) =>
   commitPlan(gh, validate, remote, plan, (r) => computeBalance(r, account, next));
+
+// ---------------------------------------------------------------------------
+// Goal (config.json `goal`, Q100)
+
+export const computeGoal = (remote: RemoteHistory, next: Goal | null): GoalCommitPlan =>
+  planGoalCommit(remote.snap, next, { schemas }, validate);
+
+export const commitGoal = (gh: GitHubClient, remote: RemoteHistory, plan: GoalCommitPlan, next: Goal | null) =>
+  commitPlan(gh, validate, remote, plan, (r) => computeGoal(r, next));
 
 // ---------------------------------------------------------------------------
 // Quotes (sayings.json, Q81)
